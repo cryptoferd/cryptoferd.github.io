@@ -26,6 +26,8 @@ h2 { margin: 0; color: #dcff8b; font-style: italic; font-size: 2rem; letter-spac
 p { color: #c9bad7; line-height: 1.45; margin: 8px 0 18px; }
 a { display: inline-flex; align-items: center; min-height: 42px; padding: 8px 15px; border-radius: 5px; background: #dcff8b; color: #1c2411; font-weight: 750; text-decoration: none; }
 a:focus-visible { outline: 2px solid #dcff8b; outline-offset: 4px; }
+.sketch { height: 220px; background: #ffebd9; }
+.sketch canvas { width: 100%; height: 220px; object-fit: cover; object-position: center 46%; }
 </style>
 </head>
 <body>
@@ -56,7 +58,16 @@ a:focus-visible { outline: 2px solid #dcff8b; outline-offset: 4px; }
         <a href="./chroma-siege/">Play Chroma Siege</a>
       </div>
     </article>
+    <article class="game">
+      <div class="art sketch" aria-hidden="true"><canvas data-sketch-art width="560" height="560"></canvas></div>
+      <div class="content">
+        <h2>Sketch Relay</h2>
+        <p>Draw the secret word and race to guess it in private rooms for 2–10 players.</p>
+        <a href="./sketch-relay/">Play Sketch Relay</a>
+      </div>
+    </article>
   </div>
 </main>
+<script type="module" src="./sketch-relay/poster.js"></script>
 </body>
 </html>

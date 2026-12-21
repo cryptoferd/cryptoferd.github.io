@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151020">
+<title>Sketch Relay · Relicforge</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./game.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <a href="../" class="hub-link"><span aria-hidden="true">←</span> Relicforge Arcade</a>
+    <span class="connection"><i></i><span id="connection">Connecting</span></span>
+  </div>
+</header>
+<main class="shell">
+  <section id="entrance" class="entry" aria-labelledby="title">
+    <div class="entry-copy">
+      <p class="eyebrow"><span></span> 2–10 players</p>
+      <h1 id="title">Sketch<span>Relay.</span></h1>
+      <p class="intro">Draw the secret word. Race your friends to guess it.</p>
+      <form id="room-form" class="entry-form">
+        <label for="name">Display name</label>
+        <input id="name" maxlength="24" required autocomplete="nickname" placeholder="Your name">
+        <button id="create" class="primary" type="submit" value="create">Create room <span aria-hidden="true">↗</span></button>
+        <label for="code">Have an invite code?</label>
+        <div class="join-row">
+          <input id="code" maxlength="8" placeholder="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button id="join" type="submit" value="join">Join room</button>
+        </div>
+      </form>
+    </div>
+    <div class="poster" aria-hidden="true">
+      <div class="poster-paper">
+        <canvas data-sketch-art width="560" height="560"></canvas>
+      </div>
+      <div class="poster-tag"><span></span> What’s the word?</div>
+    </div>
+  </section>
+
+  <section id="room" class="room" hidden aria-label="Sketch Relay room">
+    <div class="room-top">
+      <div><p class="eyebrow">Sketch Relay</p><h1 id="room-title"></h1></div>
+      <div class="room-actions">
+        <button id="invite">Copy invite <strong id="room-code"></strong></button>
+        <button id="leave" class="subtle">Leave</button>
+      </div>
+    </div>
+    <div class="board">
+      <section class="play-panel" aria-label="Drawing board">
+        <div class="round-bar"><div><p id="round-label"></p><h2 id="prompt"></h2></div><output id="clock" aria-label="Time remaining"></output></div>
+        <div class="paper">
+          <canvas id="board" width="900" height="600" aria-label="Shared drawing canvas"></canvas>
+          <div id="overlay" class="overlay" hidden>
+            <h2 id="overlay-title"></h2>
+            <p id="overlay-copy"></p>
+            <button id="start" class="primary">Start match</button>
+          </div>
+        </div>
+        <div class="toolbar" id="tools" hidden aria-label="Drawing tools">
+          <div class="tool-list" aria-label="Tool">
+            <button type="button" data-tool="brush" aria-pressed="true">Brush</button>
+            <button type="button" data-tool="fill" aria-pressed="false">Fill</button>
+            <button type="button" data-tool="eraser" aria-pressed="false">Eraser</button>
+          </div>
+          <div class="palette" id="palette" aria-label="Brush colors"></div>
+          <label class="size">Size <input id="size" type="range" min="2" max="44" value="10"><output id="size-value" for="size">10</output></label>
+          <button id="clear" type="button" class="subtle">Clear</button>
+        </div>
+      </section>
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-heading"><h2>Players</h2><span id="player-count"></span></div>
+          <ol id="players" class="players"></ol>
+        </section>
+        <section class="panel guesses">
+          <div class="panel-heading"><h2>Guesses</h2></div>
+          <ol id="feed" class="feed" aria-live="polite"></ol>
+          <form id="guess-form" class="guess-form">
+            <label class="visually-hidden" for="guess">Your guess</label>
+            <input id="guess" maxlength="48" placeholder="Type your guess" autocomplete="off" required>
+            <button type="submit" class="primary">Send</button>
+          </form>
+          <p id="guess-status" class="guess-status"></p>
+        </section>
+      </aside>
+    </div>
+  </section>
+  <p id="message" role="status" class="message" hidden></p>
+</main>
+</body>
+</html>
