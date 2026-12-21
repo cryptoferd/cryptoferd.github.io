@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="High-speed 3D snake with a level campaign, classic endless play, and shifting obstacle waves.">
+<meta name="theme-color" content="#110e18">
+<title>Cubewrap · 3D Snake</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="audio.js"></script>
+<script defer src="core.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 5 33 12.5v15L20 35 7 27.5v-15L20 5Z M7 12.5 20 20l13-7.5M20 20v15"/><path class="mark-accent" d="m13.5 23.8 6.5 3.7 6.5-3.7v-7.5"/></svg>
+      <span>CUBE<span class="brand-accent">WRAP</span><small>3D SNAKE</small></span>
+    </div>
+    <nav class="modes" aria-label="Game mode">
+      <button type="button" data-mode="endless" aria-pressed="true">Endless</button>
+      <button type="button" data-mode="levels" aria-pressed="false">Levels</button>
+      <button type="button" data-mode="obstacles" aria-pressed="false">Obstacle Endless</button>
+      <a class="mode-link" id="online-link" href="online.html">Deathmatch</a>
+    </nav>
+    <div class="header-controls">
+      <button class="icon-button sound-button" id="sound" aria-label="Mute soundtrack and effects" title="Toggle sound (M)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/></svg><span id="tempo">140 BPM</span></button>
+      <button class="icon-button" id="pause" aria-label="Pause game" title="Pause game (P or Esc)"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg></button>
+    </div>
+  </header>
+  <section class="level-select" id="level-select" aria-labelledby="level-heading" hidden>
+    <header class="level-header">
+      <div><h1 id="level-heading" tabindex="-1">Select a level</h1><p>Clear each food goal to unlock the next cube. Replay any cleared level.</p></div>
+      <span id="level-summary" class="level-summary"></span>
+    </header>
+    <div id="level-grid" class="level-grid"></div>
+  </section>
+  <main class="layout" id="game-layout">
+    <section class="arena" aria-label="3D snake arena">
+      <canvas id="field" aria-label="Translucent cube with a lime snake, amber food, pink Super Food, and red barriers in obstacle modes"></canvas>
+      <div class="arena-top"><span class="face-dot"></span><span id="face">Front face</span><span class="divider"></span><span class="dims" id="dims">50 × 50 × 50</span></div>
+      <div class="legend"><span><i class="food-key"></i> Food</span><span><i class="super-key"></i> Super Food</span><span id="hazard-legend" hidden><i class="hazard-key"></i> Barrier</span></div>
+      <div class="objective" id="objective" hidden><strong id="objective-label"></strong><span id="objective-counter"></span></div>
+      <div class="event" id="event" role="status" hidden></div>
+      <div class="dialog" id="dialog" role="status">
+        <div><strong id="status-title">Lock in.</strong><span id="status-detail">Press any direction key to start.</span></div>
+        <button id="action" type="button">Play</button>
+      </div>
+    </section>
+    <aside class="sidebar" aria-label="Score and controls">
+      <section class="score-card">
+        <div class="panel-label"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6l1-8Z"/></svg> SCORE</div>
+        <strong id="score">0</strong>
+        <div class="best">Personal best <span id="best">0</span></div>
+      </section>
+      <section class="card length-card"><span>Snake length</span><strong><span id="length">6</span> <small>blocks</small></strong></section>
+      <section class="card speed-card">
+        <div class="speed-label"><h2>Speed</h2><strong id="speed">1.00×</strong></div>
+        <progress id="speed-meter" max="100" value="0" aria-label="Permanent speed increase"></progress>
+        <div class="speed-detail"><span id="speed-step">5 to next increase</span><span id="boost" hidden>BOOST</span></div>
+        <progress id="boost-meter" max="6000" value="0" aria-label="Boost time remaining" hidden></progress>
+      </section>
+      <section class="card controls">
+        <h2>Steer</h2>
+        <div class="keyboards" aria-label="Arrow keys or W A S D">
+          <div class="keys"><kbd class="upper">↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div>
+          <span class="or">or</span>
+          <div class="keys"><kbd class="upper">W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+        </div>
+        <p><span class="food-text">Food +3 blocks.</span> <span class="super-text">Super Food +10 and a speed boost.</span> <span id="pace-help">Every 5 pickups turns up the speed.</span></p>
+        <div class="touch" aria-label="Touch controls"><button class="upper" data-steer="up" aria-label="Steer up">↑</button><button data-steer="left" aria-label="Steer left">←</button><button data-steer="down" aria-label="Steer down">↓</button><button data-steer="right" aria-label="Steer right">→</button></div>
+        <button class="restart" id="restart"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></svg> <span id="restart-label">Restart run</span></button>
+        <button class="restart" id="choose-level" type="button" hidden>Level select</button>
+      </section>
+    </aside>
+  </main>
+  <footer class="game-footer"><a href="https://cryptoferd.github.io/games/">Games hub</a></footer>
+</div>
+</body>
+</html>
