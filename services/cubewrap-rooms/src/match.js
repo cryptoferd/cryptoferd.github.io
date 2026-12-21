@@ -6,13 +6,24 @@ const palette = ['#dcff8b', '#71e8ff', '#ff82d5', '#ffb36d', '#bf9cff', '#fff275
 const directions = ['up', 'down', 'left', 'right'];
 
 function createMatch() {
-  return {phase: 'lobby', round: 0, food: [], players: [], winner: null};
+  return {phase: 'lobby', round: 0, food: [], players: [], winner: null, startedWith: 0};
 }
 
-function addPlayer(match, id) {
+function addPlayer(match, id, name, color) {
   if (match.phase === 'active' || match.players.length >= palette.length || match.players.some(player => player.id === id)) return false;
   const slot = palette.findIndex((_, index) => !match.players.some(player => player.slot === index));
-  match.players.push({id, slot, name: 'Player ' + (slot + 1), color: palette[slot], alive: false, score: 0, body: [], growth: 0, inputs: []});
+  const available = palette.filter(option => !match.players.some(player => player.color === option));
+  match.players.push({id, slot, name: name || 'Player ' + (slot + 1), color: available.includes(color) ? color : available[0],
+    alive: false, score: 0, body: [], growth: 0, inputs: []});
+  return true;
+}
+
+function chooseColor(match, id, color) {
+  if (match.phase === 'active' || !palette.includes(color) ||
+    match.players.some(player => player.id !== id && player.color === color)) return false;
+  const player = match.players.find(player => player.id === id);
+  if (!player) return false;
+  player.color = color;
   return true;
 }
 
@@ -28,6 +39,7 @@ function refill(match, random) {
 function startMatch(match, random = Math.random) {
   if (match.players.length < 2 || match.phase === 'active') return false;
   match.phase = 'active';
+  match.startedWith = match.players.length;
   match.round++;
   match.winner = null;
   match.food = [];
@@ -46,6 +58,12 @@ function startMatch(match, random = Math.random) {
   }
   refill(match, random);
   return true;
+}
+
+function pace(match) {
+  if (match.phase === 'lobby') return 1;
+  const alive = match.players.filter(player => player.alive).length;
+  return 1 + Math.max(0, match.startedWith - Math.max(alive, 2)) * 0.15;
 }
 
 function finishIfNeeded(match) {
@@ -112,10 +130,10 @@ function stepMatch(match, random = Math.random) {
 }
 
 function snapshot(match) {
-  return {...match, players: match.players.map(({id, name, color, alive, score, body}) => ({
+  return {...match, speed: pace(match), players: match.players.map(({id, name, color, alive, score, body}) => ({
     id, name, color, alive, score, body: alive ? body : []
   }))};
 }
 
-const api = {size, tickMs, palette, createMatch, addPlayer, removePlayer, startMatch, queueTurn, stepMatch, snapshot};
+const api = {size, tickMs, palette, createMatch, addPlayer, chooseColor, removePlayer, startMatch, pace, queueTurn, stepMatch, snapshot};
 export default api;

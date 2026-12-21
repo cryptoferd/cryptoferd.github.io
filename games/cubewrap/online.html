@@ -6,9 +6,10 @@
 <meta name="theme-color" content="#110e18">
 <title>Cubewrap · Online Deathmatch</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="audio.js?v=deathmatch"></script>
 <script defer src="core.js"></script>
 <script defer src="match.js"></script>
-<script type="module" src="online.js?v=2"></script>
+<script type="module" src="online.js?v=3"></script>
 </head>
 <body>
 <div class="shell">
@@ -18,11 +19,15 @@
       <a class="mode-link" href="./">Solo modes</a>
       <span class="mode-link current-mode" aria-current="page">Deathmatch</span>
     </nav>
+    <div class="header-controls">
+      <button class="icon-button sound-button" id="match-sound" type="button" aria-label="Mute soundtrack and effects" aria-pressed="false" title="Toggle sound (M)"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/></svg><span id="match-tempo">140 BPM</span></button>
+    </div>
   </header>
   <main class="layout online-layout">
     <section class="arena" aria-label="Deathmatch arena">
       <canvas id="match-field" aria-label="Multiplayer 3D cube"></canvas>
-      <div class="arena-top"><span class="face-dot"></span><span id="match-face">32 × 32 × 32</span></div>
+      <div class="arena-top"><span class="face-dot"></span><span>32 × 32 × 32</span><span class="divider"></span><span id="match-pace">1.00×</span></div>
+      <div class="event" id="match-event" role="status" hidden></div>
       <div class="match-banner" id="match-banner">
         <h1 id="match-title">Deathmatch</h1>
         <p id="match-detail">Host or join a game for 2–6 players. Last snake standing wins.</p>
@@ -34,7 +39,10 @@
     </section>
     <aside class="sidebar match-sidebar" aria-label="Room controls">
       <section class="card room-panel" id="entry">
+        <label class="room-field">Your name <input id="player-name" maxlength="18" autocomplete="nickname" placeholder="Player name"></label>
+        <label class="room-field">Snake color <select id="preferred-color"></select></label>
         <h2>Host a game</h2>
+        <label class="room-field">Game name <input id="game-name" maxlength="32" placeholder="Deathmatch"></label>
         <label class="private-option"><input id="private-room" type="checkbox"> Private game</label>
         <button class="primary-button" id="host-room" type="button" disabled>Host game</button>
         <form id="join-form">
@@ -48,9 +56,11 @@
         <ul id="room-list" class="room-list" aria-label="Available public games"></ul>
       </section>
       <section class="card room-panel" id="session" hidden>
-        <div class="room-heading"><h2 id="room-visibility">Game room</h2><span id="room-count"></span></div>
+        <div class="room-heading"><h2 id="room-name">Game room</h2><span id="room-count"></span></div>
+        <p id="room-visibility"></p>
         <div class="room-heading code-row"><code id="room-code"></code><button type="button" class="secondary-button" id="copy-code">Copy code</button></div>
         <ul id="players" class="room-list" aria-label="Players"></ul>
+        <label class="room-field" id="room-color-field" hidden>Snake color <select id="room-color"></select></label>
         <button id="start-match" class="primary-button" type="button" hidden>Start match</button>
         <button id="leave-room" class="secondary-button" type="button">Leave room</button>
       </section>
@@ -58,7 +68,7 @@
       <button id="retry-connection" class="secondary-button" type="button" hidden>Retry connection</button>
       <section class="card room-panel">
         <h2>How to play</h2>
-        <p>Steer with WASD or the arrow keys. Food adds three blocks. Hitting any snake ends your round.</p>
+        <p>Steer with WASD or the arrow keys. Food adds three blocks. Hitting any snake ends your round. The pace rises as players are eliminated.</p>
         <p class="connection-note">Keep the host’s game tab open during the match.</p>
       </section>
     </aside>

@@ -142,17 +142,24 @@
   }
 
   function setPlaying(active) {
-    if (active) {
-      try { if (!initialize()) return; } catch { return; }
-    }
+    if (active && !unlock()) return;
     if (!context || active === playing) return;
     playing = active;
     if (active) {
-      context.resume().catch(() => {});
       next = context.currentTime + .029;
     }
     accents = [];
     music.gain.setTargetAtTime(active ? .82 : 0, context.currentTime, .027);
+  }
+
+  function unlock() {
+    try {
+      if (!initialize()) return false;
+      if (context.state !== 'running') context.resume().catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function setMuted(value) {
@@ -220,5 +227,5 @@
     forceDrop = false;
   }
 
-  window.cubewrapAudio = {bpm, cue, schedule, lighting, setPlaying, setMuted, reset};
+  window.cubewrapAudio = {bpm, cue, schedule, lighting, setPlaying, setMuted, reset, unlock};
 })();

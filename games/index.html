@@ -14,6 +14,7 @@ h1 { margin: 0 0 30px; letter-spacing: -.065em; font-size: clamp(3rem, 10vw, 6re
 .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 16px; }
 .game { max-width: 460px; overflow: hidden; border: 1px solid #695185; border-radius: 12px; background: #1e142e; }
 .art { min-height: 220px; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 47% 48%, #482b67, #160f23 68%); }
+.art img { display: block; width: 100%; height: 220px; object-fit: cover; }
 .cube { position: relative; width: 134px; height: 134px; transform: rotate(-12deg) skewY(9deg); border: 1px solid #b98bee; background: repeating-linear-gradient(0deg, #b598e34b 0 1px, transparent 1px 10px), repeating-linear-gradient(90deg, #b598e34b 0 1px, transparent 1px 10px), #47296555; box-shadow: 12px 12px #271745, 14px 14px #75daeca0, 0 0 50px #a06dff60; }
 .cube::before, .cube::after { content: ""; position: absolute; border-radius: 2px; }
 .cube::before { left: 15%; top: 55%; width: 46%; height: 9px; background: #dcff8b; box-shadow: 0 0 16px #dcff8b95; }
@@ -35,6 +36,14 @@ a:focus-visible { outline: 2px solid #dcff8b; outline-offset: 4px; }
         <h2>Cubewrap</h2>
         <p>3D Snake across a neon cube. Clear eight levels, chase an endless score, or host a deathmatch with friends.</p>
         <a href="./cubewrap/">Play Cubewrap</a>
+      </div>
+    </article>
+    <article class="game">
+      <div class="art"><img src="./art/iron-seraph.jpg" alt="Iron Seraph combat in a neon-lit city"></div>
+      <div class="content">
+        <h2>Iron Seraph</h2>
+        <p>Choose a chassis and fight your way through the shifting streets of the Fractured City in this cyberpunk action roguelite.</p>
+        <a href="./iron-seraph/">Play Iron Seraph</a>
       </div>
     </article>
   </div>
