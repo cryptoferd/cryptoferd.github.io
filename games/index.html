@@ -19,6 +19,8 @@ h1 { margin: 0 0 30px; letter-spacing: -.065em; font-size: clamp(3rem, 10vw, 6re
 .cube::before, .cube::after { content: ""; position: absolute; border-radius: 2px; }
 .cube::before { left: 15%; top: 55%; width: 46%; height: 9px; background: #dcff8b; box-shadow: 0 0 16px #dcff8b95; }
 .cube::after { left: 75%; top: 45%; width: 10px; height: 10px; background: #ffb567; box-shadow: 0 0 20px #ffb567; }
+.art.territory { background: radial-gradient(ellipse at center, #273659, #131025 72%); }
+.territory-grid { width: 150px; aspect-ratio: 1; transform: rotate(-9deg); border: 1px solid #a9a4ed; border-radius: 4px; background: repeating-linear-gradient(0deg, #100d24bd 0 2px, transparent 2px 25px), repeating-linear-gradient(90deg, #100d24bd 0 2px, transparent 2px 25px), linear-gradient(136deg, #54c2f9 0 32%, #b0e957 32% 50%, #905ae3 50% 68%, #f165aa 68% 100%); box-shadow: 0 0 36px #8659fa59; }
 .content { padding: 20px; }
 h2 { margin: 0; color: #dcff8b; font-style: italic; font-size: 2rem; letter-spacing: -.045em; }
 p { color: #c9bad7; line-height: 1.45; margin: 8px 0 18px; }
@@ -44,6 +46,14 @@ a:focus-visible { outline: 2px solid #dcff8b; outline-offset: 4px; }
         <h2>Iron Seraph</h2>
         <p>Choose a chassis and fight your way through the shifting streets of the Fractured City in this cyberpunk action roguelite.</p>
         <a href="./iron-seraph/">Play Iron Seraph</a>
+      </div>
+    </article>
+    <article class="game">
+      <div class="art territory" aria-hidden="true"><div class="territory-grid"></div></div>
+      <div class="content">
+        <h2>Chroma Siege</h2>
+        <p>Claim territory, build defenses, and unlock weapons in a real-time strategy game with upgrades between matches.</p>
+        <a href="./chroma-siege/">Play Chroma Siege</a>
       </div>
     </article>
   </div>
