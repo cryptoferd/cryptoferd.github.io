@@ -1,15 +1,12 @@
-import {joinRoom} from './vendor/trystero.js';
-
 const core = window.cubewrapCore;
 const match = window.cubewrapMatch;
 const {add, scale, sub, dot, cross, unit, blend, axes, faces, centerOf} = core;
 const $ = id => document.getElementById(id);
-const appId = 'cryptoferd.github.io/games/cubewrap-deathmatch-v1';
 const validCode = /^[A-HJ-NP-Z2-9]{10}$/;
-const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const directory = joinRoom({appId}, 'public-directory');
-const listings = directory.makeAction('listings');
-const discovered = new Map();
+const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+const endpoint = local
+  ? 'ws://' + location.host + '/cubewrap/socket'
+  : 'wss://cubewrap-rooms-production.up.railway.app/cubewrap/socket';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const canvas = $('match-field');
 const ctx = canvas.getContext('2d');
@@ -23,233 +20,148 @@ let camera = null;
 let width = 0;
 let height = 0;
 let lastFrame = 0;
-let directoryChecked = false;
 let playerSignature = '';
+let socket = null;
+let connected = false;
+let pending = false;
+let retryTimer = null;
+let retryDelay = 1500;
 
-function issueCode() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(10)), byte => alphabet[byte % alphabet.length]).join('');
-}
-
-function normalizedCode(code) {
+function normalizedCode(value) {
+  const trimmed = value.trim();
+  let code = trimmed;
+  try { code = new URL(trimmed).searchParams.get('room') ?? trimmed; } catch {}
   return code.toUpperCase().replace(/[\s-]/g, '');
-}
-
-function send(action, data, options) {
-  return action.send(data, options).catch(() => {});
 }
 
 function setStatus(message = '') {
   $('connection-status').textContent = message;
 }
 
-function renderDirectory() {
-  const list = $('room-list');
-  const now = performance.now();
-  for (const [peerId, room] of discovered) if (now - room.seen > 13000) discovered.delete(peerId);
-  const visible = [...discovered.values()].slice(0, 20);
-  const signature = JSON.stringify(visible.map(({code, count}) => [code, count]));
-  if (list.dataset.signature !== signature) {
-    list.dataset.signature = signature;
-    list.replaceChildren(...visible.map(room => {
-      const row = document.createElement('li');
-      const label = document.createElement('span');
-      const button = document.createElement('button');
-      label.textContent = room.code + ' · ' + room.count + '/6';
-      button.type = 'button';
-      button.className = 'secondary-button';
-      button.textContent = 'Join';
-      button.setAttribute('aria-label', 'Join game ' + room.code);
-      button.addEventListener('click', () => openRoom(room.code, false, false, room.host));
-      row.append(label, button);
-      return row;
-    }));
-  }
-  $('directory-status').hidden = visible.length > 0;
-  $('directory-status').textContent = directoryChecked ? 'No public games available.' : 'Looking for public games…';
+function setConnectionControls() {
+  $('host-room').disabled = !connected || pending;
+  $('join-submit').disabled = !connected || pending;
+  $('retry-connection').hidden = connected;
 }
 
-function advertise(target) {
-  if (!session?.hosting || session.private || !session.id) return;
-  const open = session.match.phase !== 'active' && session.match.players.length < match.palette.length;
-  void send(listings, {code: session.code, host: session.id, count: session.match.players.length, open}, {target});
+function renderDirectory(rooms) {
+  $('room-list').replaceChildren(...rooms.map(room => {
+    const row = document.createElement('li');
+    const label = document.createElement('span');
+    const button = document.createElement('button');
+    label.textContent = room.code + ' · ' + room.count + '/6';
+    button.type = 'button';
+    button.className = 'secondary-button';
+    button.textContent = 'Join';
+    button.setAttribute('aria-label', 'Join game ' + room.code);
+    button.addEventListener('click', () => requestRoom({ type: 'join', code: room.code }));
+    row.append(label, button);
+    return row;
+  }));
+  $('directory-status').hidden = rooms.length > 0;
+  $('directory-status').textContent = connected
+    ? 'No public rooms are open. Host a game or enter an invite code.'
+    : 'Waiting for the multiplayer server.';
 }
 
-listings.onMessage((listing, {peerId}) => {
-  if (!listing || typeof listing.code !== 'string' || !validCode.test(listing.code) ||
-      typeof listing.host !== 'string' || !/^[A-Za-z0-9]{20}$/.test(listing.host)) return;
-  if (listing.open !== true) discovered.delete(peerId);
-  else if (Number.isInteger(listing.count) && listing.count >= 1 && listing.count < match.palette.length) {
-    discovered.set(peerId, {code: listing.code, host: listing.host, count: listing.count, seen: performance.now()});
-  }
-  renderDirectory();
-});
-directory.onPeerJoin(({peerId}) => advertise(peerId), {replay: true});
-directory.onPeerLeave(({peerId}) => {
-  discovered.delete(peerId);
-  renderDirectory();
-});
-directory.onError(() => {
-  directoryChecked = true;
-  renderDirectory();
-});
-setTimeout(() => { directoryChecked = true; renderDirectory(); }, 6000);
-setInterval(() => { advertise(); renderDirectory(); }, 3500);
-
-function closeRoom(message = '') {
-  const current = session;
-  if (current?.hosting && !current.private && current.id) {
-    void send(listings, {code: current.code, host: current.id, open: false});
-  }
-  if (current) {
-    clearInterval(current.clock);
-    clearInterval(current.retry);
-    clearTimeout(current.timeout);
-    session = null;
-    void current.room.leave().catch(() => {});
-  }
+function resetRoom() {
+  session = null;
   view = null;
   previous = null;
   watched = null;
   camera = null;
   playerSignature = '';
-  setStatus(message);
   updateLobby();
 }
 
-async function openRoom(code, hosting, privateRoom = false, expectedHost = null) {
-  if (session) return;
-  if (!validCode.test(code)) {
-    setStatus('Enter the 10-character game code.');
-    return;
-  }
-  let room;
-  try {
-    room = joinRoom({appId, password: code}, 'match-' + code);
-  } catch {
-    setStatus('Couldn’t open a multiplayer connection in this browser.');
-    return;
-  }
-  const current = {
-    code, room, hosting, private: privateRoom, host: null, id: null, expectedHost,
-    state: room.makeAction('snapshot'), hello: room.makeAction('hello'), input: room.makeAction('turn'),
-    reply: room.makeAction('admission'), match: hosting ? match.createMatch() : null, roundAt: 0,
-    clock: null, retry: null, timeout: null, inFlight: false, dirty: false
-  };
-  session = current;
-  updateLobby();
-  setStatus(hosting ? 'Opening game room…' : 'Looking for the host…');
-
-  function askToJoin(peerId) {
-    if (session !== current || current.hosting || current.host || current.expectedHost && current.expectedHost !== peerId) return;
-    void send(current.hello, {join: true}, {target: peerId});
-  }
-
-  room.onPeerJoin(({peerId}) => askToJoin(peerId), {replay: true});
-  room.onPeerLeave(({peerId}) => {
-    if (session !== current) return;
-    if (current.hosting && current.match.players.some(player => player.id === peerId)) {
-      match.removePlayer(current.match, peerId);
-      publish(current);
-      advertise();
-    } else if (peerId === current.host) {
-      closeRoom('The host left the game. You can start a new room.');
-    }
-  });
-
-  current.hello.onMessage((data, {peerId}) => {
-    if (session !== current || !current.hosting || !current.id || data?.join !== true) return;
-    const existing = current.match.players.some(player => player.id === peerId);
-    if (!existing && !match.addPlayer(current.match, peerId)) {
-      const reason = current.match.phase === 'active' ? 'The match is in progress. Try again after the round.' : 'That game is full.';
-      void send(current.reply, {accept: false, reason}, {target: peerId});
-      return;
-    }
-    void send(current.reply, {accept: true, private: current.private}, {target: peerId}).then(() => {
-      if (session !== current) return;
-      publish(current);
-      advertise();
-    });
-  });
-
-  current.reply.onMessage((data, {peerId}) => {
-    if (session !== current || current.hosting || current.host || current.expectedHost && peerId !== current.expectedHost) return;
-    if (data?.accept === false) {
-      closeRoom(data.reason === 'That game is full.' ? 'That game is full.' : 'The match is in progress. Try again after the round.');
-      return;
-    }
-    if (data?.accept !== true) return;
-    current.host = peerId;
-    current.private = data.private === true;
-    clearTimeout(current.timeout);
-    clearInterval(current.retry);
-    setStatus('Connected. The host starts the match.');
-    updateLobby();
-  });
-
-  current.state.onMessage((data, {peerId}) => {
-    if (session !== current || current.hosting || peerId !== current.host ||
-        !data || !['lobby', 'active', 'finished'].includes(data.phase) ||
-        !Array.isArray(data.players) || data.players.length > match.palette.length || !Array.isArray(data.food)) return;
-    receive(data);
-  });
-
-  current.input.onMessage((data, {peerId}) => {
-    if (session === current && current.hosting && data?.round === current.match.round) {
-      match.queueTurn(current.match, peerId, data.direction);
-    }
-  });
-
-  try {
-    const {peerId} = await room.getSelf();
-    if (session !== current) return;
-    current.id = peerId;
-    if (hosting) {
-      match.addPlayer(current.match, peerId);
-      publish(current);
-      advertise();
-      setStatus(privateRoom ? 'Share the code with the players you want to invite.' : 'Your room is open for players to join.');
-      current.clock = setInterval(() => {
-        if (current.match.phase !== 'active') return;
-        if (performance.now() >= current.roundAt) match.stepMatch(current.match);
-        publish(current);
-        if (current.match.phase === 'finished') advertise();
-      }, match.tickMs);
-    } else {
-      for (const id of Object.keys(room.getPeers())) askToJoin(id);
-      if (!current.host) {
-        current.retry = setInterval(() => {
-          for (const id of Object.keys(room.getPeers())) askToJoin(id);
-        }, 2500);
-        current.timeout = setTimeout(() => {
-          if (session === current && !current.host) closeRoom('Couldn’t reach the host. Check the code and that the host still has the room open.');
-        }, 22000);
+function receiveMessage(message) {
+  switch (message.type) {
+    case 'ready':
+      if (message.protocol !== 1) {
+        setStatus('This page needs an update. Reload it and try again.');
+        return;
       }
-    }
-    updateLobby();
-  } catch {
-    if (session === current) closeRoom('Couldn’t open a multiplayer connection. Try again.');
+      connected = true;
+      retryDelay = 1500;
+      setConnectionControls();
+      setStatus();
+      renderDirectory(message.rooms);
+      break;
+    case 'rooms':
+      renderDirectory(message.rooms);
+      break;
+    case 'joined':
+      pending = false;
+      session = { id: message.id, code: message.code, private: message.private, hosting: message.hosting };
+      setConnectionControls();
+      updateLobby();
+      setStatus(message.hosting
+        ? message.private ? 'Share the code with the players you want to invite.' : 'Your room is listed in Available Games.'
+        : 'Connected. The host starts the match.');
+      break;
+    case 'state':
+      if (session) receive(message.state);
+      break;
+    case 'ended':
+      resetRoom();
+      setStatus(message.message);
+      break;
+    case 'error':
+      pending = false;
+      setConnectionControls();
+      setStatus(message.message);
+      break;
   }
 }
 
-function publish(current) {
-  const data = {...match.snapshot(current.match), countdown: Math.max(0, Math.ceil((current.roundAt - performance.now()) / 1000))};
-  // Render the host from a snapshot too, so rendering never mutates the authoritative round.
-  data.players = data.players.map(player => ({...player, body: player.body.slice()}));
-  receive(data);
-  if (current.inFlight) {
-    current.dirty = true;
+function connect() {
+  if (socket) return;
+  clearTimeout(retryTimer);
+  setStatus('Connecting to multiplayer…');
+  const connection = new WebSocket(endpoint);
+  socket = connection;
+  const deadline = setTimeout(() => {
+    if (!connected && socket === connection) connection.close();
+  }, 9000);
+  connection.addEventListener('message', event => {
+    if (socket !== connection) return;
+    let message;
+    try { message = JSON.parse(event.data); } catch { return; }
+    if (message.type === 'ready') clearTimeout(deadline);
+    receiveMessage(message);
+  });
+  connection.addEventListener('close', () => {
+    if (socket !== connection) return;
+    clearTimeout(deadline);
+    socket = null;
+    connected = false;
+    pending = false;
+    const wasInRoom = Boolean(session);
+    resetRoom();
+    renderDirectory([]);
+    setConnectionControls();
+    setStatus(wasInRoom ? 'The server connection dropped. Rejoin with your code once it reconnects.' :
+      'Couldn’t reach the multiplayer server. Reconnecting…');
+    retryTimer = setTimeout(connect, retryDelay);
+    retryDelay = Math.min(15000, retryDelay * 2);
+  });
+}
+
+function send(message) {
+  if (!connected || socket?.readyState !== WebSocket.OPEN) return false;
+  socket.send(JSON.stringify(message));
+  return true;
+}
+
+function requestRoom(message) {
+  if (pending) return;
+  if (!send(message)) {
+    setStatus('Still connecting to the multiplayer server.');
     return;
   }
-  const targets = current.match.players.map(player => player.id).filter(id => id !== current.id);
-  if (!targets.length) return;
-  current.inFlight = true;
-  void send(current.state, data, {target: targets}).finally(() => {
-    current.inFlight = false;
-    if (session === current && current.dirty) {
-      current.dirty = false;
-      publish(current);
-    }
-  });
+  pending = true;
+  setConnectionControls();
+  setStatus(message.type === 'join' ? 'Checking game code…' : 'Opening game room…');
 }
 
 function receive(data) {
@@ -314,12 +226,18 @@ function updateLobby() {
   }
 }
 
-$('host-room').addEventListener('click', () => void openRoom(issueCode(), true, $('private-room').checked));
+$('host-room').addEventListener('click', () => requestRoom({ type: 'host', private: $('private-room').checked }));
 $('join-form').addEventListener('submit', event => {
   event.preventDefault();
-  void openRoom(normalizedCode($('join-code').value), false);
+  const code = normalizedCode($('join-code').value);
+  if (!validCode.test(code)) {
+    setStatus('Enter the 10-character game code.');
+    return;
+  }
+  requestRoom({ type: 'join', code });
 });
-$('leave-room').addEventListener('click', () => closeRoom());
+$('retry-connection').addEventListener('click', connect);
+$('leave-room').addEventListener('click', () => send({ type: 'leave' }));
 $('copy-code').addEventListener('click', async () => {
   if (!session) return;
   try {
@@ -330,21 +248,19 @@ $('copy-code').addEventListener('click', async () => {
   }
 });
 $('start-match').addEventListener('click', () => {
-  if (!session?.hosting || !match.startMatch(session.match)) return;
-  session.roundAt = performance.now() + 3000;
-  setStatus();
-  publish(session);
-  advertise();
+  if (send({ type: 'start' })) setStatus();
 });
 const invite = new URL(location.href).searchParams.get('room');
 if (invite && validCode.test(normalizedCode(invite))) $('join-code').value = normalizedCode(invite);
 
 function turn(direction) {
-  const current = session;
-  if (!current || view?.phase !== 'active' || !view.players.some(player => player.id === current.id && player.alive)) return;
-  if (current.hosting) match.queueTurn(current.match, current.id, direction);
-  else if (current.host) void send(current.input, {direction, round: view.round}, {target: current.host});
+  if (view?.phase === 'active' && view.players.some(player => player.id === session?.id && player.alive)) {
+    send({ type: 'turn', direction, round: view.round });
+  }
 }
+
+setConnectionControls();
+connect();
 
 const keys = {arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right'};
 document.addEventListener('keydown', event => {

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <script defer src="core.js"></script>
 <script defer src="match.js"></script>
-<script type="module" src="online.js"></script>
+<script type="module" src="online.js?v=2"></script>
 </head>
 <body>
 <div class="shell">
@@ -36,10 +36,10 @@
       <section class="card room-panel" id="entry">
         <h2>Host a game</h2>
         <label class="private-option"><input id="private-room" type="checkbox"> Private game</label>
-        <button class="primary-button" id="host-room" type="button">Host game</button>
+        <button class="primary-button" id="host-room" type="button" disabled>Host game</button>
         <form id="join-form">
           <label for="join-code">Join by game code</label>
-          <div class="join-controls"><input id="join-code" type="text" spellcheck="false" autocapitalize="characters" maxlength="13" placeholder="Game code" required><button class="secondary-button" type="submit">Join</button></div>
+          <div class="join-controls"><input id="join-code" type="text" spellcheck="false" autocapitalize="characters" placeholder="Game code" required><button class="secondary-button" id="join-submit" type="submit" disabled>Join</button></div>
         </form>
       </section>
       <section class="card room-panel" id="directory">
@@ -55,6 +55,7 @@
         <button id="leave-room" class="secondary-button" type="button">Leave room</button>
       </section>
       <p id="connection-status" class="connection-status" role="status"></p>
+      <button id="retry-connection" class="secondary-button" type="button" hidden>Retry connection</button>
       <section class="card room-panel">
         <h2>How to play</h2>
         <p>Steer with WASD or the arrow keys. Food adds three blocks. Hitting any snake ends your round.</p>
