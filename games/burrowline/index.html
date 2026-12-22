@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171a20">
+  <title>Burrowline · Mining Sandbox</title>
+  <script type="module" crossorigin src="./assets/index-B0pFVk-D.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C4tW9KlT.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wordmark"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Burrowline</div>
+    <nav aria-label="Game controls">
+      <button id="controls-btn" type="button">How to play</button>
+      <button id="settings-btn" type="button">Settings</button>
+      <button id="pause-btn" type="button" hidden>Pause <kbd>Esc</kbd></button>
+    </nav>
+  </header>
+
+  <main id="menu" class="menu">
+    <section class="start-panel" aria-labelledby="title">
+      <p class="section-label">Solo mining sandbox</p>
+      <h1 id="title">Burrow<span>line</span></h1>
+      <p class="summary">Dig into a living cross-section of the earth and build your first underground outpost.</p>
+      <form id="start-form">
+        <div class="game-select">
+          <label for="mode">Expedition</label>
+          <select id="mode">
+            <option value="sandbox">Mining sandbox</option>
+            <option value="standard">Standard · Solo Skirmish</option>
+            <option value="blitz">Blitz · Solo Skirmish</option>
+          </select>
+          <label for="difficulty" id="difficulty-label" hidden>CPU difficulty</label>
+          <select id="difficulty" hidden><option value="2">Easy</option><option value="5" selected>Normal</option><option value="8">Hard</option></select>
+        </div>
+        <label for="seed">World seed <small>optional</small></label>
+        <div class="seed-row">
+          <input id="seed" name="seed" type="text" maxlength="40" autocomplete="off" placeholder="Random world">
+          <button type="button" id="roll-seed">Randomize</button>
+        </div>
+        <button type="submit" class="primary">Start digging <span aria-hidden="true">↘</span></button>
+        <div class="menu-actions"><button type="button" id="training-btn">Play tutorial</button><button type="button" id="online-btn">Private room</button><button type="button" id="profile-btn">Command Center</button></div>
+        <button type="button" id="continue-btn" hidden>Continue saved expedition</button>
+      </form>
+      <div class="start-note"><span class="status-dot"></span> Plays offline after loading <span class="divider"></span> Keyboard first</div>
+    </section>
+    <figure class="cover">
+      <img src="./art/cutaway.webp" width="1536" height="1024" alt="A painted cutaway of underground miners working around ladders and copper machinery">
+    </figure>
+  </main>
+
+  <main id="play" class="play" hidden>
+    <div class="hud">
+      <div class="team" id="team-tag"><span class="chevron" aria-hidden="true"></span><span id="team-name">Copper</span></div>
+      <div class="resource"><span class="ore-icon" aria-hidden="true"></span><small>Ore</small><strong id="ore">0</strong></div>
+      <div class="resource"><span class="metal-icon" aria-hidden="true"></span><small>Metal</small><strong id="metal">160</strong></div>
+      <div class="resource"><span class="crystal-icon" aria-hidden="true"></span><small>Crystal</small><strong id="crystal">0</strong></div>
+      <div class="resource"><span class="power-icon" aria-hidden="true"></span><small>Power</small><strong id="power">0 / 32</strong></div>
+      <div class="hunger-status">
+        <label for="hunger-meter">Hunger</label><meter id="hunger-meter" min="0" max="100" low="30" optimum="100" value="100"></meter>
+        <button type="button" id="eat-btn" title="Eat one ration (H)"><kbd>H</kbd> <span id="food-count">3</span> food</button>
+      </div>
+      <div class="zone"><strong id="day-cycle">Day</strong><button id="town-btn" type="button" hidden>Town <kbd>P</kbd></button></div>
+      <div class="zone"><span class="status-dot"></span><span id="phase-label">Mining sandbox</span><strong id="phase-clock"></strong></div>
+    </div>
+
+    <div id="viewport" class="viewport">
+      <div id="world" tabindex="-1"></div>
+      <section id="guide" class="field-guide" aria-labelledby="guide-title">
+        <div class="guide-head"><span class="section-label">Field guide</span><button id="guide-toggle" type="button" aria-label="Hide field guide" aria-expanded="true">−</button></div>
+        <div id="guide-body">
+          <h2 id="guide-title">Find a vein</h2>
+          <p id="guide-copy">Walk right to the golden iron seam. Face it and hold <kbd>F</kbd> to drill.</p>
+        </div>
+      </section>
+      <section id="map-panel" class="map-panel" aria-label="Local map">
+        <div class="map-head"><span>Survey map</span><button id="map-toggle" type="button" aria-label="Toggle tactical map" aria-pressed="false"><kbd>M</kbd></button></div>
+        <canvas id="minimap" width="240" height="120" aria-label="Explored terrain and player position"></canvas>
+        <p id="map-help" hidden>Arrow keys pan. <kbd>Home</kbd> recenters. <kbd>M</kbd> closes.</p>
+      </section>
+      <section id="build-panel" class="build-panel" aria-labelledby="build-heading" hidden>
+        <h2 id="build-heading">Construction</h2>
+        <div id="blueprints" class="blueprints"></div>
+        <div class="build-actions"><p><kbd>Arrows</kbd> position · <kbd>R</kbd> rotate beam</p><button class="primary" id="place-btn" type="button">Place <kbd>Space</kbd></button></div>
+      </section>
+      <div class="core-status" id="core-status" hidden></div>
+      <p id="toast" class="toast" hidden role="status"></p>
+    </div>
+
+    <div class="equipment">
+      <div class="health"><small>Engineer</small><strong><span id="hp">100</span> HP</strong><i></i><small id="depth-level">Level 22</small></div>
+      <div class="tools" aria-label="Tools">
+        <button id="drill-btn" type="button" aria-pressed="true"><kbd>1</kbd> Drill</button>
+        <button id="combat-btn" type="button"><kbd>2</kbd> Weapon</button>
+        <button title="Repair is planned for the next milestone" aria-disabled="true" id="repair-btn" type="button"><kbd>3</kbd> Repair</button>
+        <button id="build-btn" type="button" aria-pressed="false"><kbd>4</kbd> Build</button>
+        <button id="gear-btn" type="button"><kbd>U</kbd> Gear</button>
+      </div>
+      <div id="context" class="context"><strong id="target">Drill ready</strong><small id="hint">Hold F to use the drill</small></div>
+      <div class="zoom" aria-label="Zoom">
+        <button type="button" id="minus" aria-label="Zoom out">−</button><output id="zoom-level">100%</output><button type="button" id="plus" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="controls-dialog" class="menu-dialog" aria-labelledby="controls-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="controls-title">How to play</h2><button aria-label="Close controls">×</button></div>
+      <dl class="bindings">
+        <div><dt>Move</dt><dd>A / D or ← / →</dd></div>
+        <div><dt>Climb / Swim</dt><dd>W / S or ↑ / ↓</dd></div>
+        <div><dt>Jump</dt><dd>Space</dd></div>
+        <div><dt>Aim</dt><dd>[ / ] cycles exposed tiles · Shift + directions aims</dd></div>
+        <div><dt>Drill</dt><dd>Hold F for the nearest block ahead or above ahead</dd></div>
+        <div><dt>Mine downward</dt><dd>Select below with [ / ], click, or Shift + ↓</dd></div>
+        <div><dt>Armory / Market</dt><dd>I to craft and equip · P to trade in town</dd></div>
+        <div><dt>Fight</dt><dd>2 selects weapon · F attacks · Hold R to guard</dd></div>
+        <div><dt>Equipment</dt><dd>U opens gear and material costs</dd></div>
+        <div><dt>Build</dt><dd>4 / B, arrows, then Space</dd></div>
+        <div><dt>Bridge / Grapple</dt><dd>0 in Build after Carbide / T after Cobalt</dd></div>
+        <div><dt>Eat food</dt><dd>H or the food button</dd></div>
+        <div><dt>Rotate support</dt><dd>R in build mode</dd></div>
+        <div><dt>Inspect / Ping</dt><dd>E / G</dd></div>
+        <div><dt>Map / Recenter</dt><dd>M / Home</dd></div>
+        <div><dt>Zoom / Stats / Pause</dt><dd>+ / − / Tab / Esc</dd></div>
+      </dl>
+      <p>Mine iron, then place a smelter on solid ground near the outpost. A powered smelter makes metal for more construction.</p>
+    </form>
+  </dialog>
+
+  <dialog id="armory-dialog" class="menu-dialog" aria-labelledby="armory-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="armory-title">Armory</h2><button aria-label="Close armory">×</button></div>
+      <div id="armory-stock" class="gear-inventory"></div>
+      <p id="armory-hands" class="armory-hands"></p>
+      <button id="craft-arrows" type="button">Craft 6 arrows · 3 metal</button>
+      <div id="armory-list" class="gear-recipes armory-list"></div>
+      <p id="armory-status" role="status"></p>
+    </form>
+  </dialog>
+
+  <dialog id="market-dialog" class="menu-dialog" aria-labelledby="market-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="market-title">Surface town</h2><button aria-label="Close town shops">×</button></div>
+      <div id="market-stock" class="gear-inventory"></div>
+      <h3>General store</h3><div id="market-supplies" class="blueprints"></div>
+      <h3>Armory counter</h3><div id="market-weapons" class="blueprints"></div>
+      <h3>Ore exchange</h3><div id="market-ore" class="blueprints"></div>
+      <p id="market-status" role="status"></p>
+    </form>
+  </dialog>
+
+  <dialog id="gear-dialog" class="menu-dialog" aria-labelledby="gear-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="gear-title">Equipment</h2><button aria-label="Close equipment">×</button></div>
+      <div id="gear-inventory" class="gear-inventory" aria-label="Materials"></div>
+      <div id="gear-recipes" class="gear-recipes"></div>
+      <p id="gear-status" role="status"></p>
+      <p>Follow the starter shaft to the lower chamber. Cobalt begins at level 43, emberglass and sunstone at 55, and aetherite and star opal at 69. Search cavern floors for the rarer deposits. Carbide unlocks bridges and Cobalt unlocks grappling ropes.</p>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" class="menu-dialog" aria-labelledby="settings-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="settings-title">Settings</h2><button aria-label="Close settings">×</button></div>
+      <div class="settings">
+        <label><span>Sound effects</span><input id="sound" type="checkbox" checked></label>
+        <label for="volume"><span>Master volume</span><input id="volume" type="range" min="0" max="100" value="50"></label>
+        <label for="music"><span>Music</span><input id="music" type="range" min="0" max="100" value="28"></label>
+        <label for="sfx"><span>Effects volume</span><input id="sfx" type="range" min="0" max="100" value="85"></label>
+        <label><span>Reduce motion</span><input id="motion" type="checkbox"></label>
+        <label><span>Low detail</span><input id="quality" type="checkbox"></label>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pause-dialog" class="menu-dialog" aria-labelledby="pause-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="pause-title">Paused</h2><button aria-label="Close pause menu">×</button></div>
+      <p id="pause-description">Current seed <strong id="current-seed"></strong>. Leaving ends this sandbox.</p>
+      <div class="dialog-actions"><button class="primary">Resume</button><button id="save-exit" type="button">Save &amp; exit</button><button id="exit" type="button">End session</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="stats-dialog" class="menu-dialog" aria-labelledby="stats-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="stats-title">Outpost activity</h2><button aria-label="Close activity">×</button></div>
+      <dl id="stats" class="bindings"></dl>
+    </form>
+  </dialog>
+  <dialog id="orders-dialog" class="menu-dialog" aria-labelledby="orders-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="orders-title">Squad orders</h2><button aria-label="Close squad orders">×</button></div>
+      <p>Orders target the survey pin, the selected tile or the ground just ahead.</p>
+      <div id="orders" class="blueprints"></div>
+    </form>
+  </dialog>
+  <dialog id="facility-dialog" class="menu-dialog" aria-labelledby="facility-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="facility-title">Facility</h2><button aria-label="Close facility">×</button></div>
+      <p id="facility-info"></p><div id="facility-actions" class="blueprints"></div>
+    </form>
+  </dialog>
+  <dialog id="result-dialog" class="menu-dialog" aria-labelledby="result-title">
+    <div class="dialog-heading"><h2 id="result-title"></h2></div>
+    <p id="result-summary"></p><p id="result-xp"></p>
+    <div class="dialog-actions"><button type="button" class="primary" id="rematch">Rematch</button><button type="button" id="results-exit">Main menu</button></div>
+  </dialog>
+  <dialog id="room-dialog" class="menu-dialog" aria-labelledby="room-title">
+    <div class="dialog-heading"><h2 id="room-title">Private room</h2><button id="cancel-room" type="button" aria-label="Leave the room menu">×</button></div>
+    <p id="room-note" role="status"></p>
+    <div id="room-entry" class="settings">
+      <label for="guest">Display name <input id="guest" maxlength="24" value="Engineer"></label>
+      <label for="room-mode">Host mode <select id="room-mode"><option value="standard">Standard</option><option value="blitz">Blitz</option></select></label>
+      <label for="room-code">Invite code <input id="room-code" maxlength="7" placeholder="ABC2345" autocomplete="off"></label>
+      <div class="dialog-actions"><button type="button" class="primary" id="host-room">Host room</button><button type="button" id="join-room">Join room</button></div>
+    </div>
+    <div id="room-lobby" hidden>
+      <p><strong id="lobby-code"></strong> <button type="button" id="copy-code">Copy code</button></p>
+      <dl id="room-slots" class="bindings"></dl>
+      <label id="fill-label"><input type="checkbox" id="fill-cpu"> Fill open seat with CPU</label>
+      <div class="dialog-actions"><button type="button" id="ready-room" aria-pressed="false">Ready</button><button type="button" class="primary" id="start-room">Start match</button></div>
+    </div>
+  </dialog>
+  <dialog id="profile-dialog" class="menu-dialog" aria-labelledby="profile-title">
+    <form method="dialog">
+      <div class="dialog-heading"><h2 id="profile-title">Command Center</h2><button aria-label="Close Command Center">×</button></div>
+      <p id="profile-summary">Local solo profile</p><progress id="xp-bar" max="100" value="0"></progress>
+      <div class="dialog-actions"><button id="helmet-default" type="button">Copper helmet</button><button id="helmet-ivory" type="button" disabled>Ivory helmet · Level 2</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
