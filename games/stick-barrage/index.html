@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101722">
+<title>Stick Barrage · Relicforge</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./game.js"></script>
+</head>
+<body>
+<header><div class="shell nav"><a href="../">← Relicforge Arcade</a><span class="connection" id="connection">Connecting</span></div></header>
+<main class="shell">
+  <section id="entry" class="entry">
+    <div class="entry-body">
+      <p class="kicker">Turn-based artillery</p>
+      <h1>Stick<br><em>Barrage</em></h1>
+      <p class="lede">Draft your squad. Break the battlefield. Be the last team standing.</p>
+      <form id="lobby-form">
+        <label for="name">Display name</label>
+        <input id="name" placeholder="Your name" maxlength="24" autocomplete="nickname" required>
+        <fieldset><legend>Soldiers per squad</legend><div class="split" id="size">
+          <button type="button" data-size="3" aria-pressed="true">3</button>
+          <button type="button" data-size="4" aria-pressed="false">4</button>
+          <button type="button" data-size="5" aria-pressed="false">5</button>
+        </div></fieldset>
+        <button class="accent" value="host" type="submit">Host online match <span aria-hidden="true">↗</span></button>
+        <div class="pair">
+          <button value="solo" type="submit">Play against a bot</button>
+          <label class="difficulty">Difficulty <output id="difficulty-label" for="difficulty">5</output><input id="difficulty" type="range" min="1" max="10" value="5"></label>
+        </div>
+        <label for="code">Have an invite code?</label>
+        <div class="pair">
+          <input id="code" placeholder="ROOM CODE" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button value="join" type="submit">Join room</button>
+        </div>
+      </form>
+    </div>
+    <div class="poster" aria-hidden="true"><canvas data-barrage-art width="720" height="800"></canvas></div>
+  </section>
+
+  <section id="session" hidden>
+    <div class="room-bar"><div><p class="kicker">Stick Barrage</p><h1 id="heading"></h1></div><div class="room-actions">
+      <button id="invite">Copy invite <strong id="room-code"></strong></button><button id="leave" class="quiet">Leave</button>
+    </div></div>
+    <div id="setup" class="setup">
+      <section class="setup-card">
+        <h2 id="stage-title"></h2><p id="stage-copy"></p>
+        <div class="roll" id="roll" hidden></div>
+        <div class="choices" id="choices"></div>
+      </section>
+      <div id="draft-rosters" class="rosters"></div>
+    </div>
+    <section id="battle" class="battle" hidden aria-label="Battlefield">
+      <div class="battle-top">
+        <div><p id="phase-label" class="kicker"></p><h2 id="turn-label"></h2></div>
+        <output id="timer" aria-label="Turn time remaining"></output>
+      </div>
+      <div id="controls" class="controls" hidden>
+        <div id="aim-controls">
+          <div class="control-sliders">
+            <label id="angle-control">Angle <output id="angle-value" for="angle">0°</output><input id="angle" type="range" min="0" max="360" step="1" value="0"></label>
+            <label id="power-control">Power <output id="power-value" for="power">70%</output><input id="power" type="range" min="1" max="100" value="70"></label>
+            <label id="target-control">Bombing run <input id="target" type="range" min="40" max="920" value="480"></label>
+          </div>
+          <div class="control-actions"><button id="fire" class="accent">Fire</button><button id="move">Move instead</button><button id="pass" class="quiet">Pass</button></div>
+        </div>
+        <div id="move-controls" hidden>
+          <p id="move-left"></p>
+          <div class="control-actions"><button id="left" aria-label="Move left">←</button><button id="right" aria-label="Move right">→</button><button id="jump">Jump</button><button id="done" class="accent">End move</button></div>
+        </div>
+        <p id="control-help"></p>
+      </div>
+      <div class="field">
+        <canvas id="field" width="960" height="552" aria-label="Battlefield. Click to aim."></canvas>
+        <div id="result" class="result" hidden><div><h2 id="result-title"></h2><p id="result-copy"></p><button id="replay" class="accent">Play again</button></div></div>
+      </div>
+    </section>
+    <div id="battle-rosters" class="rosters" hidden></div>
+  </section>
+  <p id="notice" class="notice" role="status" hidden></p>
+</main>
+</body>
+</html>

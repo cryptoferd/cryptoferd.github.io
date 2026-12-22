@@ -4,7 +4,8 @@ import {createServer} from 'node:http';
 import {dirname, extname, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {attachCubewrap} from './socket.js';
-import {attachSketchRelay} from './sketch-relay.js';
+import {attachSketchRelay, sketchSocketPath} from './sketch-relay.js';
+import {attachStickBarrage, barrageSocketPath} from './stick-barrage/socket.js';
 
 const port = Number(process.env.PORT || 8080);
 const local = process.argv.includes('--local');
@@ -14,10 +15,12 @@ const contentTypes = new Map([
   ['.js', 'text/javascript; charset=utf-8'], ['.jpg', 'image/jpeg'], ['.png', 'image/png']
 ]);
 
+const healthServices = new Map([['/health', 'cubewrap'], ['/sketch-relay/health', 'sketch-relay'], ['/stick-barrage/health', 'stick-barrage']]);
+
 const server = createServer(async (request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') return response.writeHead(405).end();
-  if (request.url === '/health' || request.url === '/sketch-relay/health') {
-    const service = request.url === '/health' ? 'cubewrap' : 'sketch-relay';
+  if (healthServices.has(request.url)) {
+    const service = healthServices.get(request.url);
     response.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'});
     response.end(JSON.stringify({ok: true, service, protocol: 1}));
     return;
@@ -48,12 +51,20 @@ const server = createServer(async (request, response) => {
 });
 const stopCubewrap = attachCubewrap(server, {allowLocal: local});
 const stopSketch = attachSketchRelay(server, {allowLocal: local});
+const stopBarrage = attachStickBarrage(server, {allowLocal: local});
+const socketPaths = new Set(['/cubewrap/socket', sketchSocketPath, barrageSocketPath]);
+server.on('upgrade', (request, socket) => {
+  if (!socketPaths.has(request.url?.split('?', 1)[0])) {
+    socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
+  }
+});
 const host = local ? '127.0.0.1' : '0.0.0.0';
 server.listen(port, host, () => console.log('Room service listening on ' + host + ':' + port));
 
 function shutdown() {
   stopCubewrap();
   stopSketch();
+  stopBarrage();
   server.close();
 }
 

@@ -28,6 +28,8 @@ a { display: inline-flex; align-items: center; min-height: 42px; padding: 8px 15
 a:focus-visible { outline: 2px solid #dcff8b; outline-offset: 4px; }
 .sketch { height: 220px; background: #ffebd9; }
 .sketch canvas { width: 100%; height: 220px; object-fit: cover; object-position: center 46%; }
+.barrage { height: 220px; background: #263849; }
+.barrage canvas { width: 100%; height: 220px; object-fit: cover; object-position: center 63%; }
 </style>
 </head>
 <body>
@@ -66,8 +68,17 @@ a:focus-visible { outline: 2px solid #dcff8b; outline-offset: 4px; }
         <a href="./sketch-relay/">Play Sketch Relay</a>
       </div>
     </article>
+    <article class="game">
+      <div class="art barrage" aria-hidden="true"><canvas data-barrage-art width="720" height="800"></canvas></div>
+      <div class="content">
+        <h2>Stick Barrage</h2>
+        <p>Draft a squad and blast through destructible terrain. Duel a friend or take on the CPU.</p>
+        <a href="./stick-barrage/">Play Stick Barrage</a>
+      </div>
+    </article>
   </div>
 </main>
 <script type="module" src="./sketch-relay/poster.js"></script>
+<script type="module" src="./stick-barrage/art.js"></script>
 </body>
 </html>

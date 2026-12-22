@@ -216,8 +216,7 @@ export function attachSketchRelay(server, {allowLocal = false} = {}) {
 
   function upgrade(request, socket, head) {
     const path = request.url?.split('?', 1)[0];
-    if (path === '/cubewrap/socket') return;
-    if (path !== sketchSocketPath) return socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
+    if (path !== sketchSocketPath) return;
     const origin = request.headers.origin || '';
     if (!origins.has(origin) && !(allowLocal && /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin))) {
       return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
