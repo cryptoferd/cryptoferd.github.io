@@ -36,7 +36,7 @@ export function makeGame(rosters, first, random = Math.random, map = defaultMap,
   }
   const game = {
     random, field: {heights, mask, holes: []}, soldiers: [], projectiles: [], effects: [],
-    time: 0, id: 0, team: first, next: [0, 0], turn: 0, winner: null,
+    time: 0, id: 0, soundId: 0, cues: [], team: first, next: [0, 0], turn: 0, winner: null,
     phase: 'aim', status: '', until: 0, grenade: null, salvo: null,
     air: null, move: null, settlingAt: 0
   };
@@ -92,6 +92,10 @@ function startPosition(soldier, angle) {
   return {x: soldier.x + 17 * Math.cos(angle), y: soldier.y - 4 - 17 * Math.sin(angle)};
 }
 
+function cue(game, name, x, detail) {
+  game.cues.push({id: ++game.soundId, name, x: Math.round(x), detail, until: game.time + .55});
+}
+
 function projectile(game, type, origin, vx, vy, fuse = 0) {
   game.projectiles.push({id: ++game.id, type, ...origin, vx, vy, fuse, created: game.time});
 }
@@ -124,6 +128,7 @@ export function command(game, action) {
   }
   if (action.type === 'pass' && game.phase === 'aim') return resolveTurn(game, 'Turn passed');
   if (action.type === 'cook' && soldier.type === 'grenade' && game.phase === 'aim') {
+    cue(game, 'pin', soldier.x);
     game.phase = 'cook';
     game.grenade = game.time + 5;
     game.until = game.grenade;
@@ -139,6 +144,7 @@ export function command(game, action) {
     case 'mortar': {
       const {vx, vy} = throwVector(soldier.type, angle, power);
       projectile(game, soldier.type, origin, vx, vy, game.grenade ?? 0);
+      cue(game, soldier.type, soldier.x);
       break;
     }
     case 'rail':
@@ -151,6 +157,7 @@ export function command(game, action) {
     case 'radio': {
       const target = clamp(Number.isFinite(action.target) ? action.target : soldier.x, 40, WIDTH - 40);
       game.air = {target, x: -65, next: 0, y: 69};
+      cue(game, 'radio', soldier.x);
       break;
     }
   }
@@ -179,6 +186,7 @@ function hurt(game, soldier, damage, vx, vy, cause) {
   const before = soldier.hp;
   soldier.hp = clamp(soldier.hp - Math.round(damage), 0, 100);
   if (before > soldier.hp) {
+    cue(game, 'hit', soldier.x, cause);
     game.effects.push({id: ++game.id, type: 'damage', x: soldier.x, y: soldier.y - 25,
       amount: before - soldier.hp, expires: game.time + .85});
   }
@@ -194,6 +202,7 @@ function hurt(game, soldier, damage, vx, vy, cause) {
 function fireRay(game, soldier, angle, type) {
   const origin = startPosition(soldier, angle);
   const result = trace(game, soldier, angle, type === 'rail');
+  cue(game, type, soldier.x);
   if (result.hit) hurt(game, result.hit, gunDamage[type], Math.cos(angle) * 54, Math.min(-20, -Math.sin(angle) * 51), 'shot');
   game.effects.push({id: ++game.id, type, x: origin.x, y: origin.y, x2: result.x, y2: result.y,
     expires: game.time + (type === 'machine' ? .14 : .47)});
@@ -224,6 +233,7 @@ export const blasts = {
 function explode(game, type, x, y) {
   const {radius, damage, cut} = blasts[type];
   carve(game.field, x, y, cut);
+  cue(game, 'explosion', x, type);
   for (const soldier of game.soldiers) {
     if (!soldier.hp) continue;
     const dx = soldier.x - x, dy = soldier.y - y;
@@ -334,6 +344,7 @@ export function tick(game, dt) {
     air.x += 315 * dt;
     if (air.next < 7 && air.x >= air.target + (air.next - 3) * 38) {
       projectile(game, 'bomb', {x: air.x, y: air.y + 14}, 0, 54);
+      cue(game, 'drop', air.x);
       air.next++;
     }
     if (air.x > WIDTH + 65) game.air = null;
@@ -343,7 +354,12 @@ export function tick(game, dt) {
   for (let i = 0; i < 5; i++) {
     for (const soldier of game.soldiers) soldierMotion(game, soldier, dt / 5);
     game.projectiles = game.projectiles.filter(p => {
+      const incoming = p.vy;
       const result = simulateProjectile(game, p, dt / 5);
+      if (p.type === 'grenade' && incoming > 95 && p.vy < 0 && game.time >= (p.lastBounce ?? 0) + .12) {
+        p.lastBounce = game.time;
+        cue(game, 'bounce', p.x);
+      }
       if (result === 'gone') return false;
       if (result === 'impact' || (p.type === 'grenade' && game.time >= p.fuse)) {
         explode(game, p.type, p.x, p.y);
@@ -353,6 +369,7 @@ export function tick(game, dt) {
     });
   }
   game.effects = game.effects.filter(effect => effect.expires > game.time);
+  game.cues = game.cues.filter(event => event.until > game.time);
   if (game.phase === 'resolve' && !game.projectiles.length && !game.salvo && !game.air &&
       game.time >= game.settlingAt && !game.effects.some(effect => effect.type === 'death') &&
       !game.soldiers.some(s => s.hp && (!s.ground || Math.abs(s.vx) > 6))) {
@@ -369,6 +386,7 @@ export function view(game) {
       hp: s.hp, team: s.team, slot: s.slot, type: s.type, vx: Math.round(s.vx + (game.phase === 'move' && game.active === s.id ? game.move.direction * 105 : 0)), vy: Math.round(s.vy)})),
     projectiles: game.projectiles.map(p => ({id: p.id, type: p.type, x: Math.round(p.x), y: Math.round(p.y), vx: Math.round(p.vx), vy: Math.round(p.vy)})),
     effects: game.effects.map(effect => ({...effect, life: effect.expires - game.time})),
+    cues: game.cues,
     air: game.air && {x: Math.round(game.air.x), y: game.air.y}
   };
 }

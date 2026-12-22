@@ -109,3 +109,10 @@ legend{padding:0 0 .35rem}
 @media(max-width:760px){.entry{padding-block:14px 30px}.entry-body{width:min(100%,520px);justify-self:center}.poster{width:100%}}
 @media(max-width:1050px){.map-choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:680px){.map-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nav-tools,.audio-controls{display:flex;align-items:center;gap:.62rem}
+.audio-controls{border:1px solid #ffffff24;border-radius:6px;padding:.21rem .23rem .21rem .57rem;background:#25261c}
+.audio-controls label{font-size:.75rem;color:var(--sub);font-weight:740}
+.audio-controls #volume{width:72px;min-width:0}
+.audio-controls #mute{font-size:.75rem;min-width:58px;min-height:30px;padding:.26rem .4rem}
+.audio-controls #mute[aria-pressed=true]{color:#fff0cb}
+@media(max-width:520px){.nav{gap:.4rem;flex-wrap:wrap;padding-block:.45rem}.nav-tools{gap:.4rem}.nav-tools .connection{font-size:.6rem}.audio-controls,.audio-controls #mute{gap:.37rem}.audio-controls #volume{width:48px}}

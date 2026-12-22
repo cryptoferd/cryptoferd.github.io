@@ -1,9 +1,11 @@
-import {createField} from './field.js?v=procedural';
+import {createField} from './field.js?v=audio';
+import {createAudio} from './audio.js';
 import {sceneryUrl} from './art.js';
 
 const $ = id => document.getElementById(id);
 const board = $('field');
 const field = createField(board);
+const audio = createAudio($('volume'), $('mute'));
 const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 const endpoint = local ? 'ws://' + location.host + '/stick-barrage/socket' :
   'wss://cubewrap-rooms-production.up.railway.app/stick-barrage/socket';
@@ -65,6 +67,8 @@ function send(data) {
 }
 
 function home() {
+  audio.theme(null);
+  audio.reset();
   state = null;
   joining = false;
   rosterKey = null;
@@ -93,7 +97,12 @@ function connect() {
     }
     if (next.type !== 'state') return;
     const entering = !state;
-    if (next.landscape) field.map(next.landscape, next.scene ?? next.map);
+    if (next.landscape) {
+      field.map(next.landscape, next.scene ?? next.map);
+      audio.reset();
+    }
+    audio.theme(next.game && next.game.phase !== 'finished' ? next.map : null);
+    audio.observe(next.game);
     if (next.holes?.length) field.holes(next.holes);
     if (next.game && (next.game.turn !== state?.game?.turn || next.landscape)) {
       $('angle').value = next.game.team === 0 ? 32 : 148;

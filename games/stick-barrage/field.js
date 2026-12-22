@@ -1,4 +1,5 @@
 import {colors, drawScenery, figure, loadScenery, sky} from './art.js';
+import {createEffects} from './effects.js';
 
 const width = 960, height = 552, cell = 4;
 const groundPalettes = {
@@ -25,6 +26,13 @@ export function createField(canvas) {
   const displays = new Map();
   const terrainMask = new Uint8Array(width * height / (cell * cell));
   const columns = width / cell;
+  const effects = createEffects(ctx, solidAt, floorBelow);
+  let previousFrame = 0;
+
+  function solidAt(x, y) {
+    return x >= 0 && x < width && y >= 0 && y < height &&
+      terrainMask[Math.floor(y / cell) * columns + Math.floor(x / cell)] === 1;
+  }
 
   function map(heights, id = 'mesa') {
     landscape = heights;
@@ -33,6 +41,7 @@ export function createField(canvas) {
     }
     mapId = id;
     displays.clear();
+    effects.clear();
     palette = groundPalettes[id] ?? groundPalettes.mesa;
     const backdrop = back.getContext('2d');
     sky(backdrop, width, height);
@@ -144,54 +153,6 @@ export function createField(canvas) {
     ctx.setLineDash([]);
   }
 
-  function blast(effect, life) {
-    const progress = Math.max(0, 1 - life / .57);
-    const radius = effect.radius * (.26 + .68 * progress);
-    const {x, y} = effect;
-    const hot = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    hot.addColorStop(0, '#fff9da');
-    hot.addColorStop(.23, '#ffd48fb5');
-    hot.addColorStop(.6, '#ff8b537a');
-    hot.addColorStop(1, '#c1473210');
-    ctx.globalAlpha = 1 - progress;
-    circle(x, y, radius, hot);
-    ctx.beginPath();
-    ctx.arc(x, y, radius * 1.05, 0, Math.PI * 2);
-    ctx.strokeStyle = '#fbc97e99';
-    ctx.lineWidth = 2 - progress;
-    ctx.stroke();
-    for (let i = 0; i < 17; i++) {
-      const angle = effect.id * .87 + i * 2.3999;
-      const speed = radius * (.57 + ((i * 17) % 13) / 14);
-      const px = x + Math.cos(angle) * speed * progress;
-      const py = y + Math.sin(angle) * speed * progress + progress * progress * 16;
-      const size = 1 + (i % 4) * .62;
-      circle(px, py, size, i % 3 === 0 ? '#ffae60' : '#fff2b0');
-      if (i % 3 === 0 && progress > .21) {
-        ctx.globalAlpha = (1 - progress) * .37;
-        circle(px, py - 6 * progress, 4 + 10 * progress, '#423237');
-        ctx.globalAlpha = 1 - progress;
-      }
-    }
-  }
-
-  function tracer(effect, life) {
-    const rail = effect.type === 'rail';
-    ctx.globalAlpha = Math.min(1, life * 5);
-    ctx.beginPath();
-    ctx.moveTo(effect.x, effect.y);
-    ctx.lineTo(effect.x2, effect.y2);
-    ctx.strokeStyle = rail ? '#61f7f374' : '#f8ae5f6a';
-    ctx.lineWidth = rail ? 8 : 3.2;
-    ctx.stroke();
-    ctx.strokeStyle = rail ? '#dcfffb' : '#fff3c4';
-    ctx.lineWidth = rail ? 2.5 : 1.1;
-    ctx.stroke();
-    if (effect.type !== 'shrapnel') {
-      circle(effect.x, effect.y, 2 + life * 7, '#ffe6a8');
-    }
-  }
-
   function floorBelow(x, y) {
     const col = Math.floor(x / cell);
     if (col < 0 || col >= columns) return height + 96;
@@ -201,60 +162,60 @@ export function createField(canvas) {
     return height + 96;
   }
 
-  function death(effect, life) {
-    const t = 1.14 - life;
-    const teamColor = colors[effect.team];
-    ctx.globalAlpha = Math.min(1, life * 3.7);
-    if (effect.cause === 'shot') {
-      const direction = Math.sign(effect.vx) || (effect.team === 0 ? -1 : 1);
-      const lean = 1 - Math.pow(1 - Math.min(1, t * 3.8), 2);
-      const x = effect.x + direction * lean * 13;
-      const start = effect.y + 13;
-      const drop = Math.max(0, floorBelow(x, start - 20) - start);
-      ctx.save();
-      ctx.translate(x, start - lean * 4 + Math.min(drop, t * t * 190));
-      ctx.rotate(direction * (lean * 1.46));
-      figure(ctx, 0, -13, teamColor, -direction, effect.soldierType);
-      ctx.restore();
-      return;
+  function gunship(x, y, now) {
+    ctx.save();
+    ctx.translate(x, y + Math.sin(now * .008) * 2.4);
+    ctx.globalAlpha = .65;
+    for (let i = 0; i < 5; i++) {
+      const tail = 33 + i * 10 + now % 50 * .1;
+      circle(-tail, -3 + i * .2, 3 + i * 1.4, '#37363e88');
     }
-    for (let i = 0; i < 8; i++) {
-      const spread = effect.id * 1.17 + i * 2.3999;
-      const vx = effect.vx * .56 + Math.cos(spread) * (68 + i * 7);
-      const vy = Math.min(-62, effect.vy * .61 - 38) + Math.sin(spread) * 55;
-      const x = effect.x + vx * t;
-      const start = effect.y - 10 + i * 2.1;
-      const y = Math.min(start + vy * t + t * t * 230, floorBelow(x, start - 12) - 2);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(spread + (i % 2 ? 1 : -1) * (5 + i * .8) * t);
-      ctx.fillStyle = '#151e2d';
-      ctx.strokeStyle = '#ebedf18c';
-      ctx.lineWidth = .8;
-      if (i === 0) {
-        ctx.beginPath();
-        ctx.arc(0, 0, 5.6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = teamColor;
-        ctx.fillRect(-5, -3, 10, 2.6);
-      } else {
-        const length = i === 1 ? 9 : 4 + (i * 13 % 7);
-        const wide = i === 1 ? 4.5 : 2.3;
-        ctx.fillRect(-length / 2, -wide / 2, length, wide);
-        ctx.strokeRect(-length / 2, -wide / 2, length, wide);
-        if (i < 3) {
-          ctx.fillStyle = teamColor;
-          ctx.fillRect(-length / 2, -wide / 2, length / 2, wide);
-        }
-      }
-      ctx.restore();
-    }
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.moveTo(-32, -1);
+    ctx.lineTo(-17, -1);
+    ctx.lineTo(-12, -7);
+    ctx.lineTo(8, -8);
+    ctx.lineTo(21, -3);
+    ctx.lineTo(25, 3);
+    ctx.lineTo(14, 7);
+    ctx.lineTo(-8, 8);
+    ctx.lineTo(-18, 3);
+    ctx.lineTo(-32, 3);
+    ctx.closePath();
+    ctx.fillStyle = '#252b34';
+    ctx.strokeStyle = '#d1c6ad88';
+    ctx.lineWidth = 1.1;
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#95bcc6';
+    ctx.fillRect(8, -5, 10, 4);
+    ctx.fillStyle = '#4c5153';
+    ctx.fillRect(-34, -8, 4, 10);
+    ctx.fillRect(-2, -13, 3, 8);
+    ctx.fillRect(-14, 8, 3, 4);
+    ctx.fillRect(12, 6, 3, 6);
+    ctx.fillRect(-16, 11, 34, 2);
+    const reach = 10 + 26 * Math.abs(Math.cos(now * .043));
+    ctx.strokeStyle = '#efe8db7c';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(-reach, -14);
+    ctx.lineTo(reach, -14);
+    ctx.stroke();
+    if (Math.floor(now / 330) % 2) circle(-30, 1, 2.1, '#ff9064');
+    ctx.restore();
   }
 
 
   function render(game, preview, now, elapsed) {
+    effects.collect(game.effects, now, elapsed);
+    const shake = effects.shake(now);
+    const blend = previousFrame ? 1 - Math.exp(-Math.min(75, now - previousFrame) / 44) : 1;
+    previousFrame = now;
     ctx.drawImage(back, 0, 0);
+    ctx.save();
+    ctx.translate(shake.x, shake.y);
     if (landscape) ctx.drawImage(terrain, 0, 0);
     const active = game.soldiers.find(s => s.id === game.active);
     if (preview && active?.hp) aim(active, preview.angle, preview.power, preview.target);
@@ -262,8 +223,8 @@ export function createField(canvas) {
       if (!soldier.hp) continue;
       const color = colors[soldier.team];
       const display = displays.get(soldier.id) ?? {x: soldier.x, y: soldier.y};
-      display.x += (soldier.x - display.x) * .29;
-      display.y += (soldier.y - display.y) * .29;
+      display.x += (soldier.x - display.x) * blend;
+      display.y += (soldier.y - display.y) * blend;
       displays.set(soldier.id, display);
       const facing = soldier.id === active?.id && preview && active.type !== 'radio'
         ? (Math.cos(preview.angle * Math.PI / 180) >= 0 ? 1 : -1) : soldier.team === 0 ? 1 : -1;
@@ -275,57 +236,26 @@ export function createField(canvas) {
       ctx.fillRect(display.x - 12, display.y - 23, soldier.hp * .22, 3);
     }
     for (const projectile of game.projectiles) {
-      const dragX = (projectile.vx ?? 0) * .044;
-      const dragY = (projectile.vy ?? 0) * .044;
-      const trail = ctx.createLinearGradient(projectile.x - dragX, projectile.y - dragY, projectile.x, projectile.y);
+      const prediction = Math.min(.064, elapsed);
+      const x = projectile.x + (projectile.vx ?? 0) * prediction;
+      const y = projectile.y + (projectile.vy ?? 0) * prediction;
+      const dragX = (projectile.vx ?? 0) * .055;
+      const dragY = (projectile.vy ?? 0) * .055;
+      const trail = ctx.createLinearGradient(x - dragX, y - dragY, x, y);
       trail.addColorStop(0, '#ffe0a000');
       trail.addColorStop(1, '#ffc87c9c');
       ctx.beginPath();
-      ctx.moveTo(projectile.x - dragX, projectile.y - dragY);
-      ctx.lineTo(projectile.x, projectile.y);
+      ctx.moveTo(x - dragX, y - dragY);
+      ctx.lineTo(x, y);
       ctx.strokeStyle = trail;
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      circle(projectile.x, projectile.y, projectile.type === 'bomb' ? 4 : 5, '#131b26');
-      circle(projectile.x - 1.2, projectile.y - 1.3, 2, '#ffdc85');
+      circle(x, y, projectile.type === 'bomb' ? 4 : 5, '#131b26');
+      circle(x - 1.2, y - 1.3, 2, '#ffdc85');
     }
-    if (game.air) {
-      const {x, y} = game.air;
-      ctx.fillStyle = '#151d2a';
-      ctx.fillRect(x - 21, y - 4, 44, 9);
-      ctx.fillRect(x - 12, y + 2, 23, 10);
-      ctx.fillRect(x - 31, y - 1, 15, 3);
-      ctx.fillRect(x - 29, y - 8, 4, 8);
-      ctx.fillStyle = '#9ac8d0';
-      ctx.fillRect(x + 4, y - 3, 13, 4);
-      ctx.strokeStyle = '#dad6c78f';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x - 33, y - 10);
-      ctx.lineTo(x + 31, y - 10);
-      ctx.stroke();
-    }
-    for (const effect of game.effects) {
-      const life = Math.max(0, effect.life - elapsed);
-      if (!life) continue;
-      if (effect.type === 'blast') blast(effect, life);
-      else if (effect.type === 'death') death(effect, life);
-      else if (effect.type === 'damage') {
-        ctx.globalAlpha = Math.min(1, life * 3);
-        const x = effect.x + (effect.id % 3 - 1) * 10;
-        const y = effect.y - (1 - life / .85) * 24;
-        ctx.textAlign = 'center';
-        ctx.font = '800 14px system-ui, sans-serif';
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#171926';
-        ctx.fillStyle = '#ffe1a0';
-        ctx.strokeText('−' + effect.amount, x, y);
-        ctx.fillText('−' + effect.amount, x, y);
-      } else {
-        tracer(effect, life);
-      }
-      ctx.globalAlpha = 1;
-    }
+    if (game.air) gunship(game.air.x + Math.min(.07, elapsed) * 315, game.air.y, now);
+    effects.draw();
+    ctx.restore();
   }
 
   return {map, holes, render};

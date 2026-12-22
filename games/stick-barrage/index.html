@@ -5,11 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#23251a">
 <title>Stickman’s Volley · Relicforge</title>
-<link rel="stylesheet" href="./style.css?v=procedural">
-<script type="module" src="./game.js?v=procedural"></script>
+<link rel="stylesheet" href="./style.css?v=audio">
+<script type="module" src="./game.js?v=audio"></script>
 </head>
 <body>
-<header><div class="shell nav"><a href="../">← Relicforge Arcade</a><span class="connection" id="connection">Connecting</span></div></header>
+<header><div class="shell nav"><a href="../">← Relicforge Arcade</a><div class="nav-tools">
+  <div class="audio-controls" role="group" aria-label="Game audio">
+    <label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="63">
+    <button type="button" id="mute" aria-label="Mute audio" aria-pressed="false">Mute</button>
+  </div>
+  <span class="connection" id="connection">Connecting</span>
+</div></div></header>
 <main class="shell">
   <section id="entry" class="entry" aria-labelledby="title">
     <div class="poster"><img src="./assets/title-screen.webp" width="1672" height="941" alt=""></div>
