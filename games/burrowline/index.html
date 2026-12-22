@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171a20">
   <title>Burrowline · Mining Sandbox</title>
-  <script type="module" crossorigin src="./assets/index-yoAk35iQ.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-C4tW9KlT.css">
+  <script type="module" crossorigin src="./assets/index-FAK0Frij.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-PAtiNMgk.css">
 </head>
 <body>
   <header class="topbar">
@@ -90,11 +90,22 @@
 
     <div class="equipment">
       <div class="health"><small>Engineer</small><strong><span id="hp">100</span> HP</strong><i></i><small id="depth-level">Level 22</small></div>
-      <div class="tools" aria-label="Tools">
-        <button id="drill-btn" type="button" aria-pressed="true"><kbd>1</kbd> Drill</button>
-        <button id="combat-btn" type="button"><kbd>2</kbd> Weapon</button>
-        <button title="Repair is planned for the next milestone" aria-disabled="true" id="repair-btn" type="button"><kbd>3</kbd> Repair</button>
-        <button id="build-btn" type="button" aria-pressed="false"><kbd>4</kbd> Build</button>
+      <div class="loadout">
+        <div class="hotbar" role="group" aria-label="Weapon hotbar">
+          <button type="button" data-slot="drill" aria-pressed="true" aria-keyshortcuts="1"><span><kbd>1</kbd> Drill</span><small>Steel</small></button>
+          <button type="button" data-slot="sword" aria-pressed="false" aria-keyshortcuts="2"><span><kbd>2</kbd> Sword</span><small>Unowned</small></button>
+          <button type="button" data-slot="spear" aria-pressed="false" aria-keyshortcuts="3"><span><kbd>3</kbd> Spear</span><small>Unowned</small></button>
+          <button type="button" data-slot="bow" aria-pressed="false" aria-keyshortcuts="4"><span><kbd>4</kbd> Bow</span><small>Unowned</small></button>
+        </div>
+        <div class="loadout-status">
+          <span>Arrows <strong id="hotbar-arrows">0</strong></span>
+          <span id="hotbar-shield" data-state="none">Shield <strong id="hotbar-shield-state">Unequipped</strong></span>
+        </div>
+      </div>
+      <div class="tools" aria-label="Other tools">
+        <button id="combat-btn" type="button" title="Use the weapon currently equipped in the armory"><kbd>X</kbd> Equipped</button>
+        <button aria-disabled="true" id="repair-btn" type="button"><kbd>5</kbd> Repair</button>
+        <button id="build-btn" type="button" aria-pressed="false"><kbd>B</kbd> Build</button>
         <button id="gear-btn" type="button"><kbd>U</kbd> Gear</button>
       </div>
       <div id="context" class="context"><strong id="target">Drill ready</strong><small id="hint">Hold F to use the drill</small></div>
@@ -115,9 +126,11 @@
         <div><dt>Drill</dt><dd>Hold F for the nearest block ahead or above ahead</dd></div>
         <div><dt>Mine downward</dt><dd>Select below with [ / ], click, or Shift + ↓</dd></div>
         <div><dt>Armory / Market</dt><dd>I to craft and equip · P to trade in town</dd></div>
-        <div><dt>Fight</dt><dd>2 selects weapon · F attacks · Hold R to guard</dd></div>
+        <div><dt>Hotbar</dt><dd>1 Drill · 2 Sword · 3 Spear · 4 Bow</dd></div>
+        <div><dt>Fight</dt><dd>X selects equipped weapon · F attacks · Hold R to guard</dd></div>
+        <div><dt>Repair</dt><dd>5, then hold F near a damaged allied structure</dd></div>
         <div><dt>Equipment</dt><dd>U opens gear and material costs</dd></div>
-        <div><dt>Build</dt><dd>4 / B, arrows, then Space</dd></div>
+        <div><dt>Build</dt><dd>B, arrows, then Space</dd></div>
         <div><dt>Bridge / Grapple</dt><dd>0 in Build after Carbide / T after Cobalt</dd></div>
         <div><dt>Eat food</dt><dd>H or the food button</dd></div>
         <div><dt>Rotate support</dt><dd>R in build mode</dd></div>
