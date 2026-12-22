@@ -12,7 +12,7 @@ const local = process.argv.includes('--local');
 const games = resolve(dirname(fileURLToPath(import.meta.url)), '../../../games');
 const contentTypes = new Map([
   ['.html', 'text/html; charset=utf-8'], ['.css', 'text/css; charset=utf-8'],
-  ['.js', 'text/javascript; charset=utf-8'], ['.jpg', 'image/jpeg'], ['.png', 'image/png']
+  ['.js', 'text/javascript; charset=utf-8'], ['.jpg', 'image/jpeg'], ['.png', 'image/png'], ['.webp', 'image/webp']
 ]);
 
 const healthServices = new Map([['/health', 'cubewrap'], ['/sketch-relay/health', 'sketch-relay'], ['/stick-barrage/health', 'stick-barrage']]);

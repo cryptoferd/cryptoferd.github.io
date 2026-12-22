@@ -1,4 +1,5 @@
 import {createField} from './field.js';
+import {sceneryUrl} from './art.js';
 
 const $ = id => document.getElementById(id);
 const board = $('field');
@@ -19,6 +20,7 @@ const codeFrom = value => value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,
 let socket, state, lastPacket, noticeTimer, rosterKey, movement = 0;
 let online = false, joining = false, size = 3;
 const keys = new Set();
+let maps = [];
 $('code').value = codeFrom(new URL(location.href).searchParams.get('room') || '');
 try { $('name').value = localStorage.getItem('stick-barrage-name') || ''; } catch {}
 
@@ -74,7 +76,10 @@ function connect() {
   socket = new WebSocket(endpoint);
   socket.addEventListener('message', event => {
     const next = JSON.parse(event.data);
-    if (next.type === 'ready') return connection('Online', true);
+    if (next.type === 'ready') {
+      maps = next.maps ?? [];
+      return connection('Online', true);
+    }
     if (next.type === 'ended') {
       home();
       return notice(next.message);
@@ -86,7 +91,7 @@ function connect() {
     }
     if (next.type !== 'state') return;
     const entering = !state;
-    if (next.landscape) field.map(next.landscape);
+    if (next.landscape) field.map(next.landscape, next.map);
     if (next.holes?.length) field.holes(next.holes);
     if (next.game && (next.game.turn !== state?.game?.turn || next.landscape)) {
       $('angle').value = next.game.team === 0 ? 32 : 148;
@@ -134,7 +139,7 @@ $('lobby-form').addEventListener('submit', event => {
   const code = codeFrom($('code').value);
   if (!name) return notice('Enter a display name.');
   if (type === 'join' && code.length !== 8) return notice('Enter the eight-character invite code.');
-  if (!send({type, name, code, size, difficulty: Number($('difficulty').value)})) return;
+  if (!send({type, name, code, size, difficulty: Number($('difficulty').value), mapChoice: true})) return;
   try { localStorage.setItem('stick-barrage-name', name); } catch {}
   joining = true;
   connection('Online', true);
@@ -157,15 +162,41 @@ $('leave').addEventListener('click', () => {
   send({type: 'leave'});
 });
 
+function mapCard(map, enabled) {
+  const choose = () => send({type: 'select-map', map: map.id});
+  const card = enabled ? button('', choose, 'map-card') : item('div', '', 'map-card');
+  const image = item('img', '', 'map-art');
+  image.src = sceneryUrl(map.id);
+  image.alt = '';
+  image.width = 768;
+  image.height = 512;
+  const preview = item('span', '', 'map-preview');
+  const stops = map.profile.map((height, i) => (i * 100 / (map.profile.length - 1)).toFixed(2) +
+    '% ' + Math.round((height * 4 - 220) / 3) + '%');
+  preview.style.clipPath = 'polygon(' + [...stops, '100% 100%', '0 100%'].join(',') + ')';
+  const copy = item('span', '', 'map-copy');
+  copy.append(item('strong', map.name), item('small', map.description));
+  card.append(image, preview, copy);
+  return card;
+}
+
 function renderSetup() {
   const {phase, roll, seats, seat, picked, chooser, draft, options, rosters, size: count} = state;
   const choices = $('choices');
   choices.replaceChildren();
+  choices.classList.toggle('map-choices', phase === 'map');
   $('roll').hidden = !roll || phase === 'draft';
   if (roll) text($('roll'), 'Drawn number ' + roll.result + ' · ' + seats[0] + ' picked ' + roll.picks[0] + ' · ' + seats[1] + ' picked ' + roll.picks[1]);
   if (phase === 'waiting') {
     text($('stage-title'), 'Waiting for an opponent');
     text($('stage-copy'), 'Copy your invite link and share it with a friend. Both squads will draft ' + count + ' soldiers.');
+  } else if (phase === 'map') {
+    const host = seat === 0;
+    text($('stage-title'), host ? 'Choose the battlefield' : 'Waiting for the host to choose a map');
+    text($('stage-copy'), host ? 'Pick a map or let the room draw one at random.' :
+      'The number draw starts once the battlefield is set.');
+    choices.append(...maps.map(map => mapCard(map, host)));
+    if (host) choices.append(button('Random map', () => send({type: 'select-map', map: 'random'}), 'accent random-map'));
   } else if (phase === 'roll') {
     text($('stage-title'), roll ? 'Tie. Pick again.' : 'Pick a number from 1 to 10');
     text($('stage-copy'), picked ? 'Waiting for ' + seats[1 - seat] + ' to pick.' :
@@ -279,8 +310,11 @@ function render() {
   $('battle').hidden = $('battle-rosters').hidden = !battle;
   $('invite').hidden = state.mode === 'bot' || state.phase !== 'waiting';
   text($('room-code'), state.code);
-  text($('heading'), battle ? 'Battlefield' : state.phase === 'draft' ? 'Squad draft' :
-    state.phase === 'waiting' ? 'Invite room' : 'Pick order');
+  const map = maps.find(candidate => candidate.id === state.map);
+  text($('heading'), battle ? (map?.name ?? 'Battlefield') : state.phase === 'draft' ? 'Squad draft' :
+    state.phase === 'map' ? 'Map selection' : state.phase === 'waiting' ? 'Invite room' : 'Pick order');
+  $('map-label').hidden = !map || battle;
+  text($('map-label'), map?.name ?? '');
   if (battle) renderBattle();
   else renderSetup();
 }

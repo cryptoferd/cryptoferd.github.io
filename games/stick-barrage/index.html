@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101722">
-<title>Stick Barrage · Relicforge</title>
+<meta name="theme-color" content="#23251a">
+<title>Stickman’s Volley · Relicforge</title>
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./game.js"></script>
 </head>
 <body>
 <header><div class="shell nav"><a href="../">← Relicforge Arcade</a><span class="connection" id="connection">Connecting</span></div></header>
 <main class="shell">
-  <section id="entry" class="entry">
+  <section id="entry" class="entry" aria-labelledby="title">
+    <div class="poster"><img src="./assets/title-screen.webp" width="1672" height="941" alt=""></div>
     <div class="entry-body">
       <p class="kicker">Turn-based artillery</p>
-      <h1>Stick<br><em>Barrage</em></h1>
+      <h1 id="title" class="visually-hidden">Stickman’s Volley</h1>
       <p class="lede">Draft your squad. Break the battlefield. Be the last team standing.</p>
       <form id="lobby-form">
         <label for="name">Display name</label>
@@ -36,11 +37,10 @@
         </div>
       </form>
     </div>
-    <div class="poster" aria-hidden="true"><canvas data-barrage-art width="720" height="800"></canvas></div>
   </section>
 
   <section id="session" hidden>
-    <div class="room-bar"><div><p class="kicker">Stick Barrage</p><h1 id="heading"></h1></div><div class="room-actions">
+    <div class="room-bar"><div><p class="kicker">Stickman’s Volley</p><h1 id="heading"></h1><p id="map-label" class="map-label" hidden></p></div><div class="room-actions">
       <button id="invite">Copy invite <strong id="room-code"></strong></button><button id="leave" class="quiet">Leave</button>
     </div></div>
     <div id="setup" class="setup">

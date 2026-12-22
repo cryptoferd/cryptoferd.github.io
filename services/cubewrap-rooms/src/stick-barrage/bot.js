@@ -1,4 +1,4 @@
-import {WIDTH, HEIGHT, activeSoldier, blasts, clamp, command, radians, simulateProjectile, terrainAt, throwVector, trace} from './engine.js';
+import {WIDTH, HEIGHT, activeSoldier, blasts, gunDamage, clamp, command, radians, simulateProjectile, terrainAt, throwVector, trace} from './engine.js';
 
 function angleTo(from, to) {
   return (Math.atan2(from.y - 4 - to.y, to.x - from.x) * 180 / Math.PI + 360) % 360;
@@ -56,7 +56,7 @@ function shootPlan(game, bot, difficulty) {
         const spread = bot.type === 'machine' ? [-2, -1, 0, 1, 2] : [0];
         const score = spread.reduce((sum, spreadAngle) => {
           const {hit} = trace(game, bot, radians(adjusted + spreadAngle), bot.type === 'rail');
-          return sum + (hit ? gradeHit(bot, hit, bot.type === 'machine' ? 18 : bot.type === 'rail' ? 72 : 83) : 0);
+          return sum + (hit ? gradeHit(bot, hit, gunDamage[bot.type]) : 0);
         }, 0);
         consider(adjusted, .5, opponent.x, 0, score);
       }

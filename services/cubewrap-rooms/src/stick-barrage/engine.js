@@ -1,3 +1,5 @@
+import {defaultMap, layout} from './maps.js';
+
 export const WIDTH = 960;
 export const HEIGHT = 552;
 export const CELL = 4;
@@ -14,6 +16,7 @@ export const classes = {
 };
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 export const radians = angle => angle * Math.PI / 180;
+export const gunDamage = {machine: 13, sniper: 60, rail: 50};
 
 export function terrainAt(field, x, y) {
   if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return false;
@@ -25,13 +28,8 @@ function surface(field, x) {
   return HEIGHT + 16;
 }
 
-export function makeGame(rosters, first, random = Math.random) {
-  const heights = Array.from({length: COLS}, (_, i) => {
-    const x = i * CELL;
-    const wave = 29 * Math.sin(x / 91) + 17 * Math.sin(x / 43 + 1.7);
-    const terraces = 81 * Math.exp(-((x - 460) ** 2) / 11800) - 27 * Math.exp(-((x - 640) ** 2) / 2900);
-    return Math.round((382 + wave - terraces) / CELL);
-  });
+export function makeGame(rosters, first, random = Math.random, map = defaultMap) {
+  const heights = layout(map, COLS, CELL);
   const mask = new Uint8Array(COLS * ROWS);
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) mask[row * COLS + col] = Number(row >= heights[col]);
@@ -145,7 +143,7 @@ export function command(game, action) {
     }
     case 'rail':
     case 'sniper':
-      fireRay(game, soldier, angle, soldier.type, soldier.type === 'sniper' ? 83 : 72);
+      fireRay(game, soldier, angle, soldier.type);
       break;
     case 'machine':
       game.salvo = {angle, remaining: 5, next: game.time, soldier};
@@ -177,17 +175,26 @@ export function trace(game, soldier, angle, through) {
   return raycast(game, origin.x, origin.y, Math.cos(angle), -Math.sin(angle), 1150, through, soldier.id);
 }
 
-function hurt(soldier, damage, vx, vy) {
+function hurt(game, soldier, damage, vx, vy, cause) {
+  const before = soldier.hp;
   soldier.hp = clamp(soldier.hp - Math.round(damage), 0, 100);
+  if (before > soldier.hp) {
+    game.effects.push({id: ++game.id, type: 'damage', x: soldier.x, y: soldier.y - 25,
+      amount: before - soldier.hp, expires: game.time + .85});
+  }
+  if (before > 0 && soldier.hp === 0) {
+    game.effects.push({id: ++game.id, type: 'death', cause, x: soldier.x, y: soldier.y,
+      vx, vy, team: soldier.team, soldierType: soldier.type, expires: game.time + 1.14});
+  }
   soldier.vx += vx;
   soldier.vy += vy;
   if (vy < 0) soldier.ground = false;
 }
 
-function fireRay(game, soldier, angle, type, damage) {
+function fireRay(game, soldier, angle, type) {
   const origin = startPosition(soldier, angle);
   const result = trace(game, soldier, angle, type === 'rail');
-  if (result.hit) hurt(result.hit, damage, Math.cos(angle) * 63, Math.min(-22, -Math.sin(angle) * 60));
+  if (result.hit) hurt(game, result.hit, gunDamage[type], Math.cos(angle) * 54, Math.min(-20, -Math.sin(angle) * 51), 'shot');
   game.effects.push({id: ++game.id, type, x: origin.x, y: origin.y, x2: result.x, y2: result.y,
     expires: game.time + (type === 'machine' ? .14 : .47)});
 }
@@ -210,8 +217,8 @@ function carve(field, x, y, radius) {
 }
 
 export const blasts = {
-  grenade: {radius: 87, damage: 82, cut: 61}, mortar: {radius: 104, damage: 96, cut: 74},
-  bomb: {radius: 41, damage: 54, cut: 33}
+  grenade: {radius: 87, damage: 60, cut: 61}, mortar: {radius: 104, damage: 68, cut: 74},
+  bomb: {radius: 41, damage: 33, cut: 33}
 };
 
 function explode(game, type, x, y) {
@@ -223,17 +230,21 @@ function explode(game, type, x, y) {
     const distance = Math.hypot(dx, dy);
     if (distance >= radius) continue;
     const force = 1 - distance / radius;
-    hurt(soldier, damage * force, dx / Math.max(distance, 1) * (65 + 240 * force),
-      -35 - (85 + 145 * force) * Math.max(.35, Math.abs(dy) / Math.max(distance, 1)));
+    hurt(game, soldier, damage * force, dx / Math.max(distance, 1) * (60 + 200 * force),
+      -30 - (74 + 120 * force) * Math.max(.35, Math.abs(dy) / Math.max(distance, 1)), 'blast');
   }
   game.effects.push({id: ++game.id, type: 'blast', x, y, radius, expires: game.time + .57});
   if (type !== 'grenade') return;
   const rotation = game.random() * Math.PI;
+  const hits = new Map();
   for (let i = 0; i < 9; i++) {
     const angle = rotation + i * 2 * Math.PI / 9;
     const dx = Math.cos(angle), dy = Math.sin(angle);
     const result = raycast(game, x, y, dx, dy, 114, false);
-    if (result.hit) hurt(result.hit, 13, 67 * dx, -25 - 28 * Math.abs(dy));
+    if (result.hit && (hits.get(result.hit) ?? 0) < 2) {
+      hits.set(result.hit, (hits.get(result.hit) ?? 0) + 1);
+      hurt(game, result.hit, 8, 52 * dx, -22 - 22 * Math.abs(dy), 'blast');
+    }
     game.effects.push({id: ++game.id, type: 'shrapnel', x, y, x2: result.x, y2: result.y, expires: game.time + .4});
   }
 }
@@ -314,7 +325,7 @@ export function tick(game, dt) {
   if (game.salvo && game.time >= game.salvo.next) {
     const salvo = game.salvo;
     const error = (game.random() - .5) * radians(5);
-    fireRay(game, salvo.soldier, salvo.angle + error, 'machine', 18);
+    fireRay(game, salvo.soldier, salvo.angle + error, 'machine');
     salvo.next += .116;
     if (--salvo.remaining === 0) game.salvo = null;
   }
@@ -343,7 +354,8 @@ export function tick(game, dt) {
   }
   game.effects = game.effects.filter(effect => effect.expires > game.time);
   if (game.phase === 'resolve' && !game.projectiles.length && !game.salvo && !game.air &&
-      game.time >= game.settlingAt && !game.soldiers.some(s => s.hp && (!s.ground || Math.abs(s.vx) > 6))) {
+      game.time >= game.settlingAt && !game.effects.some(effect => effect.type === 'death') &&
+      !game.soldiers.some(s => s.hp && (!s.ground || Math.abs(s.vx) > 6))) {
     endTurn(game);
   }
 }
@@ -355,7 +367,7 @@ export function view(game) {
     moveLeft: game.move ? Math.max(0, Math.ceil(game.move.left)) : 0,
     soldiers: game.soldiers.map(s => ({id: s.id, x: Math.round(s.x * 10) / 10, y: Math.round(s.y * 10) / 10,
       hp: s.hp, team: s.team, slot: s.slot, type: s.type, vx: Math.round(s.vx + (game.phase === 'move' && game.active === s.id ? game.move.direction * 105 : 0)), vy: Math.round(s.vy)})),
-    projectiles: game.projectiles.map(p => ({id: p.id, type: p.type, x: Math.round(p.x), y: Math.round(p.y)})),
+    projectiles: game.projectiles.map(p => ({id: p.id, type: p.type, x: Math.round(p.x), y: Math.round(p.y), vx: Math.round(p.vx), vy: Math.round(p.vy)})),
     effects: game.effects.map(effect => ({...effect, life: effect.expires - game.time})),
     air: game.air && {x: Math.round(game.air.x), y: game.air.y}
   };

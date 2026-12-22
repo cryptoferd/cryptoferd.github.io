@@ -1,4 +1,34 @@
-export const colors = ['#65e1e2', '#ff8d87'];
+export const colors = ['#9bd7ff', '#ff946c'];
+const backgrounds = new Map();
+
+export function sceneryUrl(id) {
+  return new URL('./assets/' + id + '.webp', import.meta.url).href;
+}
+
+export function loadScenery(id) {
+  if (!backgrounds.has(id)) {
+    const pending = new Promise(resolve => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => resolve(null);
+      image.src = sceneryUrl(id);
+    });
+    backgrounds.set(id, pending);
+  }
+  return backgrounds.get(id);
+}
+
+export function drawScenery(ctx, image, width, height) {
+  const scale = Math.max(width / image.width, height / image.height);
+  const w = image.width * scale, h = image.height * scale;
+  ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+  const haze = ctx.createLinearGradient(0, 0, 0, height);
+  haze.addColorStop(0, '#131a2a24');
+  haze.addColorStop(.65, '#141b2b08');
+  haze.addColorStop(1, '#0d132f8c');
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, 0, width, height);
+}
 
 function path(ctx, points, color, close = false, width = 2) {
   ctx.beginPath();
@@ -44,63 +74,42 @@ export function figure(ctx, x, y, color, facing = 1, klass = 'sniper', active = 
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(facing, 1);
-  ctx.strokeStyle = '#0c1421';
-  ctx.fillStyle = '#0c1421';
-  ctx.lineCap = ctx.lineJoin = 'round';
-  const stride = Math.sin(motion) * 4;
-  path(ctx, [[0, -5], [0, 5], [-4 + stride, 10], [-8 + stride, 13]], '#0c1421', false, 3.2);
-  path(ctx, [[0, 5], [6 - stride, 9], [7 - stride, 13]], '#0c1421', false, 3.2);
-  path(ctx, [[-4, -4], [4, -.3], [10, -4]], '#0c1421', false, 3);
+  const stride = Math.sin(motion) * 5;
+  const ink = '#111827';
+  const edge = '#dbe3e59e';
+  const shin = [[0, 3], [5 - stride, 8], [8 - stride, 13]];
+  const leg = [[0, 3], [-4 + stride, 9], [-8 + stride, 13]];
+  path(ctx, shin, edge, false, 5);
+  path(ctx, shin, ink, false, 3.5);
+  path(ctx, leg, edge, false, 5);
+  path(ctx, leg, ink, false, 3.5);
+  path(ctx, [[-4, -5], [5, -6], [4, 1], [0, 5], [-4, 0]], ink, true);
+  path(ctx, [[-3, -5], [4, -5], [3, -1], [-3, -1]], color, true);
   ctx.beginPath();
-  ctx.arc(0, -11, 5.6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = color;
-  ctx.fillRect(-5.2, -13, 10.5, 2.7);
-  ctx.fillRect(-2.7, -5.5, 5.4, 4.8);
-  if (klass === 'radio') {
-    path(ctx, [[-6, 3], [-6, -6], [-7, -13]], color, false, 1.8);
-  } else if (klass === 'grenade') {
-    ctx.fillRect(7, -6, 3.7, 4);
-  } else {
-    const length = klass === 'rail' || klass === 'sniper' ? 17 : 13;
-    path(ctx, [[6, -4], [length, klass === 'mortar' ? -11 : -5]], '#0c1421', false, 3.5);
-    if (klass === 'rail') path(ctx, [[7, -5], [length, -5]], color, false, 1.3);
-  }
-  ctx.restore();
-  if (active) path(ctx, [[x - 4, y - 25], [x + 4, y - 25], [x, y - 19]], color, true);
-}
-
-export function paintPoster(canvas) {
-  const ctx = canvas.getContext('2d');
-  ctx.save();
-  ctx.scale(canvas.width / 720, canvas.height / 800);
-  sky(ctx, 720, 800);
-  path(ctx, [[0, 520], [88, 466], [191, 492], [237, 570], [290, 591], [327, 800], [0, 800]], '#131d2e', true);
-  path(ctx, [[720, 520], [640, 479], [558, 519], [516, 583], [468, 617], [440, 800], [720, 800]], '#131d2e', true);
-  path(ctx, [[0, 520], [88, 466], [191, 492], [237, 570], [290, 591]], '#75a99e', false, 5);
-  path(ctx, [[720, 520], [640, 479], [558, 519], [516, 583], [468, 617]], '#b17f80', false, 5);
-  path(ctx, [[329, 578], [354, 563], [371, 522], [391, 561], [437, 547], [411, 584],
-    [443, 608], [390, 605], [374, 651], [355, 607], [317, 623], [335, 595]], '#e57a62', true);
-  path(ctx, [[344, 586], [368, 581], [374, 558], [389, 578], [413, 570], [399, 591], [415, 608], [378, 600],
-    [369, 625], [360, 601]], '#ffdc85', true);
-  ctx.setLineDash([7, 10]);
-  ctx.beginPath();
-  ctx.moveTo(164, 389);
-  ctx.quadraticCurveTo(333, 35, 536, 385);
-  ctx.strokeStyle = '#f6dfadbd';
-  ctx.lineWidth = 3.5;
+  ctx.arc(0, -11.5, 6.7, 0, Math.PI * 2);
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 1.1;
   ctx.stroke();
-  ctx.setLineDash([]);
-  for (const [x, y, scale, team, type] of [[133, 420, 4.6, 0, 'mortar'], [53, 465, 2.9, 0, 'radio'],
-    [602, 463, 4.15, 1, 'rail'], [664, 481, 2.6, 1, 'sniper']]) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-    figure(ctx, 0, 0, colors[team], team ? -1 : 1, type);
-    ctx.restore();
+  ctx.fillStyle = ink;
+  ctx.fill();
+  path(ctx, [[-6, -12.5], [-4.5, -16], [1, -17.2], [6.3, -13.2], [6.9, -11], [2, -11], [-1, -12.6]], color, true);
+  path(ctx, [[2, -10.5], [6.5, -10.5]], '#ecfff5', false, 1.15);
+  path(ctx, [[-3, -4], [0, -.5], [8, -5]], edge, false, 3.4);
+  path(ctx, [[-3, -4], [0, -.5], [8, -5]], ink, false, 2.1);
+  if (klass === 'radio') {
+    path(ctx, [[-7, 3], [-7, -7], [-5, -14]], ink, false, 3.4);
+    path(ctx, [[-7, -3], [-7, -8], [-5, -14]], color, false, 1.15);
+  } else if (klass === 'grenade') {
+    ctx.fillStyle = '#ffd278';
+    ctx.fillRect(7, -7, 3.7, 4.2);
+  } else {
+    const length = klass === 'rail' || klass === 'sniper' ? 19 : 14;
+    const tip = klass === 'mortar' ? -13 : -5;
+    path(ctx, [[5, -4], [length, tip]], edge, false, 4);
+    path(ctx, [[5, -4], [length, tip]], ink, false, 2.8);
+    if (klass === 'rail') path(ctx, [[8, -5], [length, -5]], color, false, 1.4);
+    if (klass === 'machine') path(ctx, [[7, -3], [8, .5], [11, 1]], ink, false, 2.5);
   }
-  path(ctx, [[548, 447], [300, 405]], '#ff8d879c', false, 4.5);
   ctx.restore();
+  if (active) path(ctx, [[x - 4, y - 33], [x + 4, y - 33], [x, y - 27]], color, true);
 }
-
-for (const canvas of document.querySelectorAll('canvas[data-barrage-art]')) paintPoster(canvas);
