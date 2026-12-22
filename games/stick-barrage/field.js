@@ -5,7 +5,8 @@ const groundPalettes = {
   mesa: ['#b76f55', '#644053', '#302737', '#fab580'],
   frost: ['#afd3e5', '#456484', '#23304b', '#e0faff'],
   iron: ['#92969a', '#455065', '#262b3c', '#c4a899'],
-  coast: ['#7d9b74', '#425c61', '#233a49', '#b7d3b0']
+  coast: ['#7d9b74', '#425c61', '#233a49', '#b7d3b0'],
+  flat: ['#ac8b58', '#655546', '#3a322b', '#f2dca0']
 };
 
 export function createField(canvas) {

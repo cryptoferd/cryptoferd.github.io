@@ -1,4 +1,4 @@
-import {createField} from './field.js';
+import {createField} from './field.js?v=procedural';
 import {sceneryUrl} from './art.js';
 
 const $ = id => document.getElementById(id);
@@ -21,6 +21,7 @@ let socket, state, lastPacket, noticeTimer, rosterKey, movement = 0;
 let online = false, joining = false, size = 3;
 const keys = new Set();
 let maps = [];
+let procedural = null;
 $('code').value = codeFrom(new URL(location.href).searchParams.get('room') || '');
 try { $('name').value = localStorage.getItem('stick-barrage-name') || ''; } catch {}
 
@@ -78,6 +79,7 @@ function connect() {
     const next = JSON.parse(event.data);
     if (next.type === 'ready') {
       maps = next.maps ?? [];
+      procedural = next.procedural ?? null;
       return connection('Online', true);
     }
     if (next.type === 'ended') {
@@ -91,7 +93,7 @@ function connect() {
     }
     if (next.type !== 'state') return;
     const entering = !state;
-    if (next.landscape) field.map(next.landscape, next.map);
+    if (next.landscape) field.map(next.landscape, next.scene ?? next.map);
     if (next.holes?.length) field.holes(next.holes);
     if (next.game && (next.game.turn !== state?.game?.turn || next.landscape)) {
       $('angle').value = next.game.team === 0 ? 32 : 148;
@@ -193,10 +195,16 @@ function renderSetup() {
   } else if (phase === 'map') {
     const host = seat === 0;
     text($('stage-title'), host ? 'Choose the battlefield' : 'Waiting for the host to choose a map');
-    text($('stage-copy'), host ? 'Pick a map or let the room draw one at random.' :
+    text($('stage-copy'), host ? 'Choose a layout. The hills and valleys on named maps can shift slightly each match.' :
       'The number draw starts once the battlefield is set.');
     choices.append(...maps.map(map => mapCard(map, host)));
-    if (host) choices.append(button('Random map', () => send({type: 'select-map', map: 'random'}), 'accent random-map'));
+    if (host) {
+      const actions = item('div', '', 'map-actions');
+      actions.append(button('Random preset', () => send({type: 'select-map', map: 'random'})));
+      if (procedural) actions.append(button('Procedural map', () => send({type: 'select-map', map: procedural.id}), 'accent'));
+      if (procedural) actions.append(item('p', 'Procedural maps generate a new layout from scratch each match.'));
+      choices.append(actions);
+    }
   } else if (phase === 'roll') {
     text($('stage-title'), roll ? 'Tie. Pick again.' : 'Pick a number from 1 to 10');
     text($('stage-copy'), picked ? 'Waiting for ' + seats[1 - seat] + ' to pick.' :
@@ -310,7 +318,7 @@ function render() {
   $('battle').hidden = $('battle-rosters').hidden = !battle;
   $('invite').hidden = state.mode === 'bot' || state.phase !== 'waiting';
   text($('room-code'), state.code);
-  const map = maps.find(candidate => candidate.id === state.map);
+  const map = [...maps, procedural].find(candidate => candidate?.id === state.map);
   text($('heading'), battle ? (map?.name ?? 'Battlefield') : state.phase === 'draft' ? 'Squad draft' :
     state.phase === 'map' ? 'Map selection' : state.phase === 'waiting' ? 'Invite room' : 'Pick order');
   $('map-label').hidden = !map || battle;

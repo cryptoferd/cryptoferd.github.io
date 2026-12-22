@@ -2,7 +2,7 @@ import {randomInt, randomUUID} from 'node:crypto';
 import {WebSocket, WebSocketServer} from 'ws';
 import {classes, makeGame, tick, command, view} from './engine.js';
 import {playBot} from './bot.js';
-import {defaultMap, mapIds, mapsForClient} from './maps.js';
+import {defaultMap, mapIds, mapsForClient, proceduralMap, sceneFor} from './maps.js';
 
 export const barrageSocketPath = '/stick-barrage/socket';
 const origins = new Set(['https://relicforge.io', 'https://www.relicforge.io', 'https://cryptoferd.github.io']);
@@ -30,7 +30,7 @@ export function attachStickBarrage(server, {allowLocal = false} = {}) {
     const game = room.game;
     const state = {
       type: 'state', phase: room.phase, code: room.code, mode: room.mode, difficulty: room.difficulty,
-      size: room.size, map: room.map, seats: room.seats.map(client => client?.name ?? null),
+      size: room.size, map: room.map, scene: room.scene, seats: room.seats.map(client => client?.name ?? null),
       roll: room.roll, chooser: room.chooser, first: room.first, draft: room.draft, options: room.options,
       rosters: room.rosters, game: game && view(game)
     };
@@ -65,7 +65,13 @@ export function attachStickBarrage(server, {allowLocal = false} = {}) {
 
   function startSetup(room) {
     room.phase = room.mapChoice ? 'map' : 'roll';
-    room.map = room.mapChoice ? null : defaultMap;
+    if (room.mapChoice) {
+      room.map = null;
+      room.scene = null;
+      room.seed = null;
+    } else {
+      setMap(room, defaultMap);
+    }
     room.roll = null;
     room.picks = [null, room.mode === 'bot' ? randomInt(1, 11) : null];
     room.chooser = null;
@@ -74,6 +80,12 @@ export function attachStickBarrage(server, {allowLocal = false} = {}) {
     room.rosters = [[], []];
     room.options = [];
     room.game = null;
+  }
+
+  function setMap(room, map) {
+    room.map = map;
+    room.seed = randomInt(0x7fffffff);
+    room.scene = sceneFor(map, room.seed);
   }
 
   function startDraft(room, first) {
@@ -89,7 +101,7 @@ export function attachStickBarrage(server, {allowLocal = false} = {}) {
     room.rosters[room.draft].push(type);
     if (room.rosters.every(roster => roster.length === room.size)) {
       room.phase = 'battle';
-      room.game = makeGame(room.rosters, room.first, Math.random, room.map);
+      room.game = makeGame(room.rosters, room.first, Math.random, room.map, room.seed);
       room.memory = {};
     } else {
       room.draft = 1 - room.draft;
@@ -170,8 +182,8 @@ export function attachStickBarrage(server, {allowLocal = false} = {}) {
         break;
       case 'select-map':
         if (seat !== 0 || room.phase !== 'map') return;
-        if (request.map !== 'random' && !mapIds.includes(request.map)) return;
-        room.map = request.map === 'random' ? mapIds[randomInt(mapIds.length)] : request.map;
+        if (request.map !== 'random' && request.map !== proceduralMap && !mapIds.includes(request.map)) return;
+        setMap(room, request.map === 'random' ? mapIds[randomInt(mapIds.length)] : request.map);
         room.phase = 'roll';
         publish(room);
         break;
@@ -206,7 +218,7 @@ export function attachStickBarrage(server, {allowLocal = false} = {}) {
     ws.on('message', (raw, binary) => { if (!binary) receive(client, raw); });
     ws.on('error', () => ws.terminate());
     ws.on('close', () => { clients.delete(ws); leave(client); });
-    send(client, {type: 'ready', maps: mapsForClient});
+    send(client, {type: 'ready', maps: mapsForClient, procedural: {id: proceduralMap, name: 'Procedural Battlefield'}});
   });
 
   function upgrade(request, socket, head) {

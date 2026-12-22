@@ -28,8 +28,8 @@ function surface(field, x) {
   return HEIGHT + 16;
 }
 
-export function makeGame(rosters, first, random = Math.random, map = defaultMap) {
-  const heights = layout(map, COLS, CELL);
+export function makeGame(rosters, first, random = Math.random, map = defaultMap, seed = null) {
+  const heights = layout(map, COLS, CELL, seed);
   const mask = new Uint8Array(COLS * ROWS);
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) mask[row * COLS + col] = Number(row >= heights[col]);
