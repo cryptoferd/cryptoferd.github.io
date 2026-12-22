@@ -1,6 +1,6 @@
-import {createCamera} from './camera.js';
+import {createCamera} from './camera.js?v=smooth';
 import {colors, drawScenery, figure, loadScenery, sky} from './art.js';
-import {createEffects} from './effects.js?v=camera';
+import {createEffects} from './effects.js?v=smooth';
 
 const width = 960, height = 552, cell = 4;
 const launchSpeed = {grenade: [100, 425], mortar: [155, 455], machine: [175, 460]};
@@ -217,7 +217,7 @@ export function createField(canvas) {
 
 
   function drawBackdrop(y) {
-    const shift = Math.round((height / 2 - y) * .40);
+    const shift = (height / 2 - y) * .40;
     if (shift > 0) ctx.drawImage(back, 0, 0, width, 1, 0, 0, width, shift);
     if (shift < 0) ctx.drawImage(back, 0, height - 1, width, 1, 0, height + shift, width, -shift);
     ctx.drawImage(back, 0, shift);

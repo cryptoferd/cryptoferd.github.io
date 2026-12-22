@@ -81,9 +81,9 @@ export function createEffects(ctx, solidAt, floorBelow) {
 
   function shake(now) {
     if (reduced.matches) return {x: 0, y: 0};
-    const amount = Math.min(5, live.reduce((peak, e) => e.type === 'blast'
-      ? Math.max(peak, Math.max(0, 1 - e.age * 4.2) * e.radius * .056) : peak, 0));
-    return {x: Math.sin(now * .076) * amount, y: Math.cos(now * .092) * amount * .6};
+    const amount = Math.min(3.2, live.reduce((peak, e) => e.type === 'blast'
+      ? Math.max(peak, Math.max(0, 1 - e.age * 4.2) * e.radius * .038) : peak, 0));
+    return {x: Math.sin(now * .045) * amount, y: Math.cos(now * .057) * amount * .6};
   }
 
   function smoke(event) {

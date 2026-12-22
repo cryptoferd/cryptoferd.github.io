@@ -1,4 +1,4 @@
-import {createField} from './field.js?v=camera';
+import {createField} from './field.js?v=camera-smooth';
 import {createAudio} from './audio.js';
 import {sceneryUrl} from './art.js';
 
