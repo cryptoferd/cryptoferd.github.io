@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#23251a">
 <title>Stickman’s Volley · Relicforge</title>
-<link rel="stylesheet" href="./style.css?v=audio">
-<script type="module" src="./game.js?v=audio"></script>
+<link rel="stylesheet" href="./style.css?v=camera">
+<script type="module" src="./game.js?v=camera"></script>
 </head>
 <body>
 <header><div class="shell nav"><a href="../">← Relicforge Arcade</a><div class="nav-tools">
@@ -65,8 +65,8 @@
       <div id="controls" class="controls" hidden>
         <div id="aim-controls">
           <div class="control-sliders">
-            <label id="angle-control">Angle <output id="angle-value" for="angle">0°</output><input id="angle" type="range" min="0" max="360" step="1" value="0"></label>
-            <label id="power-control">Power <output id="power-value" for="power">70%</output><input id="power" type="range" min="1" max="100" value="70"></label>
+            <label id="angle-control" for="angle">Angle <span class="control-value" id="angle-value" aria-hidden="true">0°</span><input id="angle" type="range" min="0" max="360" step="1" value="0"></label>
+            <label id="power-control" for="power">Power <span class="control-value" id="power-value" aria-hidden="true">70%</span><input id="power" type="range" min="1" max="100" value="70"></label>
             <label id="target-control">Bombing run <input id="target" type="range" min="40" max="920" value="480"></label>
           </div>
           <div class="control-actions"><button id="fire" class="accent">Fire</button><button id="move">Move instead</button><button id="pass" class="quiet">Pass</button></div>

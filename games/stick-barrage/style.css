@@ -80,7 +80,7 @@ legend{padding:0 0 .35rem}
 .control-sliders{display:flex;flex:1;gap:.7rem;min-width:min(100%,250px)}
 .control-sliders label{flex:1;font-size:.77rem;color:var(--sub);min-width:0;display:grid;grid-template-columns:auto auto;gap:.25rem;text-align:left}
 .control-sliders input{grid-column:span 2}
-.control-sliders output{text-align:right;color:var(--accent);font-weight:750}
+.control-sliders .control-value{text-align:right;color:var(--accent);font-weight:750}
 #control-help,#move-left{margin:.45rem 0 0;color:var(--sub);font-size:.8rem}
 #left,#right,#jump{touch-action:none}
 .notice{position:fixed;z-index:2;bottom:1rem;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);width:max-content;background:#514b33;border:1px solid var(--accent);border-radius:5px;padding:.7rem .9rem;box-shadow:0 4px 22px #000a;margin:0}

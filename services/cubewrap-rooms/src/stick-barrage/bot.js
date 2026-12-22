@@ -26,7 +26,10 @@ function forecast(game, bot, angle, power, life) {
   for (let t = 0; t < life; t += 1 / 120) {
     const result = simulateProjectile(game, p, 1 / 120);
     if (result === 'gone') return -5;
-    if (result === 'impact') return gradeBlast(game, bot, bot.type, p.x, p.y);
+    if (result === 'impact') {
+      if (bot.type === 'machine') return p.hit ? gradeHit(bot, p.hit, gunDamage.machine * 4) : -5;
+      return gradeBlast(game, bot, bot.type, p.x, p.y);
+    }
   }
   return bot.type === 'grenade' ? gradeBlast(game, bot, bot.type, p.x, p.y) : -5;
 }
@@ -35,7 +38,7 @@ function shootPlan(game, bot, difficulty) {
   const opponents = game.soldiers.filter(s => s.hp && s.team !== bot.team);
   const target = opponents.reduce((a, b) => Math.abs(bot.x - a.x) < Math.abs(bot.x - b.x) ? a : b);
   const rng = game.random;
-  const direct = ['sniper', 'rail', 'machine'].includes(bot.type);
+  const direct = ['sniper', 'rail'].includes(bot.type);
   if (difficulty <= 3 && rng() > difficulty * .20 - .13) {
     const miss = (rng() < .5 ? -1 : 1) * (20 + rng() * 75);
     const landing = target.x > WIDTH / 2 ? 55 + rng() * 335 : WIDTH - 55 - rng() * 335;
@@ -53,11 +56,8 @@ function shootPlan(game, bot, difficulty) {
       const angle = angleTo(bot, opponent);
       for (const offset of [0, -1, 1, -2.5, 2.5]) {
         const adjusted = (angle + offset + 360) % 360;
-        const spread = bot.type === 'machine' ? [-2, -1, 0, 1, 2] : [0];
-        const score = spread.reduce((sum, spreadAngle) => {
-          const {hit} = trace(game, bot, radians(adjusted + spreadAngle), bot.type === 'rail');
-          return sum + (hit ? gradeHit(bot, hit, gunDamage[bot.type]) : 0);
-        }, 0);
+        const {hit} = trace(game, bot, radians(adjusted), bot.type === 'rail');
+        const score = hit ? gradeHit(bot, hit, gunDamage[bot.type]) : 0;
         consider(adjusted, .5, opponent.x, 0, score);
       }
     }

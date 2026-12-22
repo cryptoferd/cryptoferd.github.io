@@ -1,4 +1,4 @@
-import {createField} from './field.js?v=audio';
+import {createField} from './field.js?v=camera';
 import {createAudio} from './audio.js';
 import {sceneryUrl} from './art.js';
 
@@ -13,8 +13,8 @@ const classInfo = {
   grenade: ['Grenadier', 'Five-second fuse. Cook the throw for a shorter flight, then deal blast and shrapnel damage.'],
   mortar: ['Mortarman', 'Lob a shell. It explodes on impact and cuts a wide crater.'],
   rail: ['Railgunner', 'Pierces terrain. Damage requires a direct hit.'],
-  machine: ['Machine Gunner', 'Fires five shots in a tight spread. Each round can hit a different soldier.'],
-  sniper: ['Sniper', 'Deals heavy damage on a direct hit. Terrain blocks the shot.'],
+  machine: ['Machine Gunner', 'Lob five arcing shots in a tight spread. Adjust the power to reach enemies over cover.'],
+  sniper: ['Sniper', 'Fires in a straight line. Deals heavy damage on a direct hit, and terrain blocks the shot.'],
   radio: ['Radioman', 'Mark a spot for a gunship to drop seven small bombs.']
 };
 const codeFrom = value => value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -291,7 +291,7 @@ function renderBattle() {
   const aiming = ['aim', 'cook'].includes(game.phase);
   const moving = game.phase === 'move';
   const done = game.phase === 'finished';
-  const thrown = ['grenade', 'mortar'].includes(soldier.type);
+  const usesPower = ['grenade', 'mortar', 'machine'].includes(soldier.type);
   const radio = soldier.type === 'radio';
   text($('phase-label'), done ? 'Match complete' : 'Turn ' + game.turn + ' · ' + seats[game.team]);
   text($('turn-label'), done ? 'Final squads' : game.phase === 'resolve' ? game.status :
@@ -302,7 +302,7 @@ function renderBattle() {
   $('aim-controls').hidden = !aiming;
   $('move-controls').hidden = !moving;
   $('angle-control').hidden = radio;
-  $('power-control').hidden = !thrown;
+  $('power-control').hidden = !usesPower;
   $('target-control').hidden = !radio;
   $('move').hidden = $('pass').hidden = game.phase === 'cook';
   text($('fire'), soldier.type === 'grenade' ? (game.phase === 'cook' ? 'Throw grenade' : 'Start fuse') :
@@ -337,8 +337,8 @@ function render() {
 }
 
 function showAim() {
-  $('angle-value').value = $('angle').value + '°';
-  $('power-value').value = $('power').value + '%';
+  text($('angle-value'), $('angle').value + '°');
+  text($('power-value'), $('power').value + '%');
 }
 $('angle').addEventListener('input', showAim);
 $('power').addEventListener('input', showAim);
@@ -353,10 +353,9 @@ for (const [id, type] of [['move', 'move'], ['done', 'end-move'], ['jump', 'jump
 
 function aimAt(event) {
   if (!yourTurn() || !['aim', 'cook'].includes(state.game.phase)) return;
-  const bounds = board.getBoundingClientRect();
-  const scale = Math.min(bounds.width / board.width, bounds.height / board.height);
-  const x = (event.clientX - bounds.left - (bounds.width - scale * board.width) / 2) / scale;
-  const y = (event.clientY - bounds.top - (bounds.height - scale * board.height) / 2) / scale;
+  const point = field.worldPoint(event.clientX, event.clientY);
+  if (!point) return;
+  const {x, y} = point;
   const soldier = active();
   if (soldier.type === 'radio') $('target').value = Math.round(x);
   else $('angle').value = Math.round((Math.atan2(soldier.y - 4 - y, x - soldier.x) * 180 / Math.PI + 360) % 360);

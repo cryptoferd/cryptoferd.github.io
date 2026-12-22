@@ -1,7 +1,9 @@
+import {createCamera} from './camera.js';
 import {colors, drawScenery, figure, loadScenery, sky} from './art.js';
-import {createEffects} from './effects.js';
+import {createEffects} from './effects.js?v=camera';
 
 const width = 960, height = 552, cell = 4;
+const launchSpeed = {grenade: [100, 425], mortar: [155, 455], machine: [175, 460]};
 const groundPalettes = {
   mesa: ['#b76f55', '#644053', '#302737', '#fab580'],
   frost: ['#afd3e5', '#456484', '#23304b', '#e0faff'],
@@ -27,6 +29,9 @@ export function createField(canvas) {
   const terrainMask = new Uint8Array(width * height / (cell * cell));
   const columns = width / cell;
   const effects = createEffects(ctx, solidAt, floorBelow);
+  const camera = createCamera(width, height);
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let projection = {x: 0, y: 0, zoom: 1};
   let previousFrame = 0;
 
   function solidAt(x, y) {
@@ -42,6 +47,8 @@ export function createField(canvas) {
     mapId = id;
     displays.clear();
     effects.clear();
+    camera.reset();
+    projection = {x: 0, y: 0, zoom: 1};
     palette = groundPalettes[id] ?? groundPalettes.mesa;
     const backdrop = back.getContext('2d');
     sky(backdrop, width, height);
@@ -143,8 +150,9 @@ export function createField(canvas) {
     const dx = Math.cos(a), dy = -Math.sin(a);
     const x = active.x + dx * 17, y = active.y - 4 + dy * 17;
     ctx.moveTo(x, y);
-    if (active.type === 'mortar' || active.type === 'grenade') {
-      const speed = (active.type === 'mortar' ? 155 : 100) + power * (active.type === 'mortar' ? 455 : 425);
+    if (launchSpeed[active.type]) {
+      const [base, range] = launchSpeed[active.type];
+      const speed = base + power * range;
       for (let t = .03; t < .54; t += .03) ctx.lineTo(x + dx * speed * t, y + dy * speed * t + 195 * t * t);
     } else {
       ctx.lineTo(x + dx * 100, y + dy * 100);
@@ -208,14 +216,34 @@ export function createField(canvas) {
   }
 
 
+  function drawBackdrop(y) {
+    const shift = Math.round((height / 2 - y) * .40);
+    if (shift > 0) ctx.drawImage(back, 0, 0, width, 1, 0, 0, width, shift);
+    if (shift < 0) ctx.drawImage(back, 0, height - 1, width, 1, 0, height + shift, width, -shift);
+    ctx.drawImage(back, 0, shift);
+  }
+
+  function worldPoint(clientX, clientY) {
+    const bounds = canvas.getBoundingClientRect();
+    const scale = Math.min(bounds.width / width, bounds.height / height);
+    if (!scale) return null;
+    const x = (clientX - bounds.left - (bounds.width - scale * width) / 2) / scale;
+    const y = (clientY - bounds.top - (bounds.height - scale * height) / 2) / scale;
+    if (x < 0 || x > width || y < 0 || y > height) return null;
+    return {x: (x - projection.x) / projection.zoom, y: (y - projection.y) / projection.zoom};
+  }
+
   function render(game, preview, now, elapsed) {
     effects.collect(game.effects, now, elapsed);
     const shake = effects.shake(now);
     const blend = previousFrame ? 1 - Math.exp(-Math.min(75, now - previousFrame) / 44) : 1;
     previousFrame = now;
-    ctx.drawImage(back, 0, 0);
+    const view = camera.frame(game, now, elapsed, motion.matches);
+    projection = {x: width / 2 - view.x * view.zoom + shake.x,
+      y: height / 2 - view.y * view.zoom + shake.y, zoom: view.zoom};
+    drawBackdrop(view.y);
     ctx.save();
-    ctx.translate(shake.x, shake.y);
+    ctx.setTransform(view.zoom, 0, 0, view.zoom, projection.x, projection.y);
     if (landscape) ctx.drawImage(terrain, 0, 0);
     const active = game.soldiers.find(s => s.id === game.active);
     if (preview && active?.hp) aim(active, preview.angle, preview.power, preview.target);
@@ -248,8 +276,13 @@ export function createField(canvas) {
       ctx.moveTo(x - dragX, y - dragY);
       ctx.lineTo(x, y);
       ctx.strokeStyle = trail;
-      ctx.lineWidth = 2.5;
+      const bullet = projectile.type === 'machine';
+      ctx.lineWidth = bullet ? 1.8 : 2.5;
       ctx.stroke();
+      if (bullet) {
+        circle(x, y, 2.15, '#ffe6a4');
+        continue;
+      }
       circle(x, y, projectile.type === 'bomb' ? 4 : 5, '#131b26');
       circle(x - 1.2, y - 1.3, 2, '#ffdc85');
     }
@@ -258,5 +291,5 @@ export function createField(canvas) {
     ctx.restore();
   }
 
-  return {map, holes, render};
+  return {map, holes, render, worldPoint};
 }

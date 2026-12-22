@@ -100,8 +100,11 @@ function projectile(game, type, origin, vx, vy, fuse = 0) {
   game.projectiles.push({id: ++game.id, type, ...origin, vx, vy, fuse, created: game.time});
 }
 
+const throwPower = {grenade: [100, 425], mortar: [155, 455], machine: [175, 460]};
+
 export function throwVector(type, angle, power) {
-  const speed = (type === 'mortar' ? 155 : 100) + power * (type === 'mortar' ? 455 : 425);
+  const [base, range] = throwPower[type];
+  const speed = base + power * range;
   return {vx: Math.cos(angle) * speed, vy: -Math.sin(angle) * speed};
 }
 
@@ -152,7 +155,7 @@ export function command(game, action) {
       fireRay(game, soldier, angle, soldier.type);
       break;
     case 'machine':
-      game.salvo = {angle, remaining: 5, next: game.time, soldier};
+      game.salvo = {angle, power, remaining: 5, next: game.time, soldier};
       break;
     case 'radio': {
       const target = clamp(Number.isFinite(action.target) ? action.target : soldier.x, 40, WIDTH - 40);
@@ -205,7 +208,7 @@ function fireRay(game, soldier, angle, type) {
   cue(game, type, soldier.x);
   if (result.hit) hurt(game, result.hit, gunDamage[type], Math.cos(angle) * 54, Math.min(-20, -Math.sin(angle) * 51), 'shot');
   game.effects.push({id: ++game.id, type, x: origin.x, y: origin.y, x2: result.x, y2: result.y,
-    expires: game.time + (type === 'machine' ? .14 : .47)});
+    expires: game.time + .47});
 }
 
 function carve(field, x, y, radius) {
@@ -278,13 +281,35 @@ export function simulateProjectile(game, p, dt) {
     }
     return p.y > HEIGHT + 20 ? 'gone' : null;
   }
+  if (x < -30 || x > WIDTH + 30 || y > HEIGHT + 20) return 'gone';
+  const machine = p.type === 'machine';
+  if (machine) {
+    p.flight = (p.flight ?? 0) + dt;
+    const midX = (p.x + x) / 2, midY = (p.y + y) / 2;
+    if (projectileContact(game, p, midX, midY, p.flight >= .15)) {
+      p.x = midX;
+      p.y = midY;
+      return 'impact';
+    }
+  }
   p.x = x;
   p.y = y;
-  if (x < -30 || x > WIDTH + 30 || y > HEIGHT + 20) return 'gone';
-  if (terrainAt(game.field, x, y) ||
-      game.soldiers.some(s => s.hp && s.id !== (p.owner ?? game.active) &&
-        (s.x - x) ** 2 + (s.y - y) ** 2 < (BODY + 1) ** 2)) return 'impact';
-  return null;
+  return projectileContact(game, p, x, y, machine && p.flight >= .15) ? 'impact' : null;
+}
+
+function projectileContact(game, p, x, y, canHitShooter) {
+  if (terrainAt(game.field, x, y)) return true;
+  p.hit = game.soldiers.find(s => s.hp && (canHitShooter || s.id !== (p.owner ?? game.active)) &&
+    (s.x - x) ** 2 + (s.y - y) ** 2 < (BODY + 1) ** 2);
+  return Boolean(p.hit);
+}
+
+function bulletImpact(game, p) {
+  if (p.hit) {
+    const impulse = clamp(p.vx * .077, -47, 47);
+    hurt(game, p.hit, gunDamage.machine, impulse, -22, 'shot');
+  }
+  game.effects.push({id: ++game.id, type: 'bullet-impact', x: p.x, y: p.y, expires: game.time + .27});
 }
 
 function soldierMotion(game, soldier, dt) {
@@ -335,7 +360,13 @@ export function tick(game, dt) {
   if (game.salvo && game.time >= game.salvo.next) {
     const salvo = game.salvo;
     const error = (game.random() - .5) * radians(5);
-    fireRay(game, salvo.soldier, salvo.angle + error, 'machine');
+    const angle = salvo.angle + error;
+    const origin = startPosition(salvo.soldier, angle);
+    const {vx, vy} = throwVector('machine', angle, salvo.power);
+    projectile(game, 'machine', origin, vx, vy);
+    cue(game, 'machine', salvo.soldier.x);
+    game.effects.push({id: ++game.id, type: 'machine-muzzle', ...origin,
+      x2: origin.x + Math.cos(angle) * 12, y2: origin.y - Math.sin(angle) * 12, expires: game.time + .14});
     salvo.next += .116;
     if (--salvo.remaining === 0) game.salvo = null;
   }
@@ -362,7 +393,8 @@ export function tick(game, dt) {
       }
       if (result === 'gone') return false;
       if (result === 'impact' || (p.type === 'grenade' && game.time >= p.fuse)) {
-        explode(game, p.type, p.x, p.y);
+        if (p.type === 'machine') bulletImpact(game, p);
+        else explode(game, p.type, p.x, p.y);
         return false;
       }
       return game.time - p.created < 9;

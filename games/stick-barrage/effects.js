@@ -1,7 +1,7 @@
 import {colors, figure} from './art.js';
 
 const TAU = Math.PI * 2;
-const originalLife = {blast: .57, death: 1.14, damage: .85, rail: .47, sniper: .47, machine: .14, shrapnel: .4};
+const originalLife = {blast: .57, death: 1.14, damage: .85, rail: .47, sniper: .47, 'machine-muzzle': .14, 'bullet-impact': .27, shrapnel: .4};
 
 function makeParticles(effect, count, detached) {
   return Array.from({length: count}, (_, i) => {
@@ -31,6 +31,7 @@ export function createEffects(ctx, solidAt, floorBelow) {
       const start = now - (Math.max(0, (originalLife[effect.type] ?? .4) - effect.life) + elapsed) * 1000;
       const duration = effect.type === 'blast' ? 1.64 : effect.type === 'death' ? 1.67 : originalLife[effect.type] ?? .4;
       const event = {...effect, start, duration, elapsed: 0};
+      if (effect.type === 'bullet-impact') event.pieces = makeParticles(effect, 4, false);
       if (effect.type === 'blast') event.pieces = makeParticles(effect, reduced.matches ? 8 : 24, false);
       if (effect.type === 'death' && effect.cause === 'blast') event.pieces = makeParticles(effect, 8, true);
       if (effect.type === 'death' && effect.cause === 'shot') {
@@ -251,6 +252,10 @@ export function createEffects(ctx, solidAt, floorBelow) {
         case 'blast': explosion(event); break;
         case 'death': death(event); break;
         case 'damage': hit(event); break;
+        case 'bullet-impact':
+          ctx.globalAlpha = 1 - event.age / event.duration;
+          for (const piece of event.pieces) disk(piece.x, piece.y, 1.25, '#ffe4a2');
+          break;
         default: tracer(event);
       }
       ctx.globalAlpha = 1;
