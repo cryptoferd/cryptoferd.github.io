@@ -1,0 +1,81 @@
+{
+  "assets": [
+    {
+      "file": "title.webp",
+      "dimensions": [
+        1600,
+        900
+      ],
+      "source": "Built-in ImageGen, original project artwork",
+      "prompt": "Original game key art, widescreen 16:9. A spectacular cutaway of a giant messy kid's bedroom at golden hour, rich sculpted toy-clay 2.5D with meticulous illustration, oversized lacquered teal desk and chunky shelving, pink bedding and giant rubber duck behind. Three tiny original creatures airborne in the foreground: shiny purple rubber blob with huge white eyes and mint sneakers, proud muscular little white chicken with coral comb falling upward, and alarmed huge single eyeball character on little sneakers. Glowing molten lava curling from a corner beneath them. Joyful cartoon action, detailed cozy toys, warm coral pink orange light, aubergine shadows, mint accents. Intentional strong composition and deep staging, sophisticated texture and lighting. No text, no letters, no logos, no interface, no watermark."
+    },
+    {
+      "file": "bedroom.webp",
+      "dimensions": [
+        1600,
+        900
+      ],
+      "source": "Built-in ImageGen, original project artwork",
+      "prompt": "One original background plate for a polished 2.5D side view platformer, landscape 16:9, camera straight on at an oversized messy bedroom rear wall and baseboard, use flat orthographic side elevation. Soft sunset behind large window upper left, stylized geometric posters without text, gently out-of-focus shelves and toys along edges, low-contrast unobtrusive broad uncluttered pink mauve wall in center for overlay gameplay furniture and creatures; mint carpet along very bottom. Rich sculpted clay miniature texture, sophisticated subdued shadows, warm coral highlights and cool purples. No characters, no distinct foreground shelves or platforms, no hazards, no text or watermark. Keep illustration uniformly suitable as muted parallax artwork."
+    },
+    {
+      "file": "kitchen.webp",
+      "dimensions": [
+        1600,
+        900
+      ],
+      "source": "Built-in ImageGen, original project artwork",
+      "prompt": "Widescreen 16:9 original game background plate, oversized retro kitchen with muted cream ceramic tiles, pale mint enamel cabinets, rounded red fridge at far edge, gentle afternoon light. Straight-on orthographic side elevation with rich original sculpted clay miniature surfaces and baked soft lighting. Detail and mid-tone contrasts at perimeter, large unobstructed desaturated middle for foreground gameplay overlays. Background only, no characters, no foreground gameplay platforms, no lettering, no logos, no UI or watermark."
+    },
+    {
+      "file": "school.webp",
+      "dimensions": [
+        1600,
+        900
+      ],
+      "source": "Built-in ImageGen, original project artwork",
+      "prompt": "Widescreen 16:9 original game background plate, oversized classroom with a chalkboard without writing, dusty blue lockers at far edge, honey yellow light, stacks of sketchbooks and pencils in edges. Straight-on orthographic side elevation with rich original sculpted clay miniature surfaces and baked soft lighting. Detail and mid-tone contrasts at perimeter, large unobstructed desaturated middle for foreground gameplay overlays. Background only, no characters, no foreground gameplay platforms, no lettering, no logos, no UI or watermark."
+    },
+    {
+      "file": "bathroom.webp",
+      "dimensions": [
+        1600,
+        900
+      ],
+      "source": "Built-in ImageGen, original project artwork",
+      "prompt": "Widescreen 16:9 original game background plate, oversized bathroom, soft cyan glazed tiles, curved peach bathtub and cream towel rack at far edge, softly lit circular mirror. Straight-on orthographic side elevation with rich original sculpted clay miniature surfaces and baked soft lighting. Detail and mid-tone contrasts at perimeter, large unobstructed desaturated middle for foreground gameplay overlays. Background only, no characters, no foreground gameplay platforms, no lettering, no logos, no UI or watermark."
+    },
+    {
+      "file": "lab.webp",
+      "dimensions": [
+        1600,
+        900
+      ],
+      "source": "Built-in ImageGen, original project artwork",
+      "prompt": "Widescreen 16:9 original game background plate, oversized absurd science lab, aubergine wall, muted glowing lime fluid in glass coils at edges, cyan outlined control panels without text, indigo dusk lighting. Straight-on orthographic side elevation with rich original sculpted clay miniature surfaces and baked soft lighting. Detail and mid-tone contrasts at perimeter, large unobstructed desaturated middle for foreground gameplay overlays. Background only, no characters, no foreground gameplay platforms, no lettering, no logos, no UI or watermark."
+    },
+    {
+      "file": "market.webp",
+      "dimensions": [
+        1600,
+        900
+      ],
+      "source": "Built-in ImageGen, original project artwork",
+      "prompt": "Widescreen 16:9 original game background plate, oversized cozy supermarket, distant pastel shelving with unbranded cereal cartons, gentle violet shadows and peach checkout decor, dozens of muted packaging colors. Straight-on orthographic side elevation with rich original sculpted clay miniature surfaces and baked soft lighting. Detail and mid-tone contrasts at perimeter, large unobstructed desaturated middle for foreground gameplay overlays. Background only, no characters, no foreground gameplay platforms, no lettering, no logos, no UI or watermark."
+    }
+  ],
+  "procedural": [
+    {
+      "source": "apps/client/art.mjs",
+      "description": "Original canvas character, furniture, effect, and boss drawings"
+    },
+    {
+      "source": "apps/client/poses.mjs",
+      "description": "Original authored motion curves and character-specific body, eye and accessory poses."
+    },
+    {
+      "source": "apps/client/audio.mjs",
+      "description": "Original synthesized music and effects. No sampled recordings."
+    }
+  ]
+}
